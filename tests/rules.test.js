@@ -1,84 +1,21 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import * as R from '../public/js/rules.js';
-import { WEAPONS, RING, beatenBy, PEOPLE, COMBOS } from '../public/js/content.js';
-import { makeBot } from '../tools/bots.js';
-import { jump, run } from './helpers.js';
-const still = () => ({ lane: 0, dibs: false });
-
-test('the same seed and input give the same night', () => {
-  const go = () => { const s = R.newNight({ seed: 'x' }), b = makeBot({ seed: 4 }); for (let i = 0; i < 5000; i++) R.step(s, [b(s)]); return JSON.stringify(s); };
-  assert.equal(go(), go());
+import test from 'node:test'; import assert from 'node:assert/strict'; import { R, bot, play, dice } from './helpers.js';
+/** A run on an empty track with only the given things. */
+const track = (things, o = {}) => { const s = R.newRun({ level: 1, seed: 'x', ...o }); s.floor = [{ a: -12, b: 999, x0: -s.W, x1: s.W }]; s.things = things.map((t, id) => ({ id, x: 0, ...t })); s.end = 900; Object.assign(s.players[0], o.p); s.players[0].age = R.ageOf(s.players[0].v); return s; };
+const go = (s, sec, input = [0, 0]) => { for (let i = 0; i < sec * 60; i++) R.step(s, input); return s; };
+test('same seed, same level, same run', () => { const a = play({ level: 7, seed: 'q' }, [bot({ rnd: dice('a') })]), b = play({ level: 7, seed: 'q' }, [bot({ rnd: dice('a') })]); assert.equal(JSON.stringify(a), JSON.stringify(b)); assert.notDeepEqual(R.newRun({ level: 7, seed: 'r' }).things, R.newRun({ level: 7, seed: 'q' }).things); });
+test('gates change number and age', () => { for (const [op, n, v] of [['+', 80, 100], ['-', 5, 15], ['×', 1.5, 30], ['÷', 2, 10]]) assert.equal(go(track([{ k: 'gate', pair: 1, d: 5, w: 1.3, op, n }]), 1.5).players[0].v, v); assert.equal(go(track([{ k: 'gate', pair: 1, d: 5, w: 1.3, op: '+', n: 80 }]), 1.5).players[0].age, 2); });
+test('a gate can never knock you out', () => { const s = go(track([{ k: 'gate', pair: 1, d: 5, w: 1.3, op: '-', n: 500 }]), 1.5); assert.equal(s.phase, 'run'); assert.equal(s.players[0].v, 3); });
+test('weaker rivals fall and stay on the ground, stronger ones hit', () => { const a = go(track([{ k: 'foe', d: 5, v: 15 }]), 1.5); assert.ok(a.things[0].gone && a.players[0].v > 20); const b = go(track([{ k: 'foe', d: 5, v: 40 }]), 1.5); assert.ok(!b.things[0].gone && b.players[0].v < 20); });
+test('every age has its ability', () => {
+  const lose = (v, o = {}) => { const s = track([{ k: 'post', d: 5, r: 0.42 }], { p: { v, ...o } }); go(s, 1.5); return 1 - s.players[0].v / v; }; assert.equal(lose(100), 0, 'Rome blocks'); assert.ok(lose(200) < lose(400) * 0.7, 'knight takes half');
+  assert.ok(go(track([{ k: 'foe', d: 5, v: 440 }], { p: { v: 400 } }), 1.5).things[0].gone, 'pirate'); const w = go(track([{ k: 'wall', d: 5, w: 1.4 }], { p: { v: 600 } }), 1.5); assert.ok(w.things[0].gone && w.players[0].v === 600, 'steam');
+  const x = (v) => go(track([], { p: { v } }), 0.4, [1]).players[0].x; assert.ok(x(1200) > x(600), 'today'); const far = (v) => go(track([{ k: 'coin', d: 5, x: 1.5 }], { p: { v } }), 1.5).players[0].coins; assert.equal(far(20), 0); assert.ok(far(60) > 0, 'Egypt');
+  const gap = (v) => { const s = track([], { p: { v } }); s.floor = [{ a: -12, b: 4, x0: -3, x1: 3 }, { a: 8, b: 999, x0: -3, x1: 3 }]; return go(s, 2).players[0].v; }; assert.equal(gap(2000), 2000, 'future'); assert.ok(gap(400) < 400); assert.ok(go(track([{ k: 'foe', d: 5, v: 40 }], { p: { v: 44 } }), 1.5).players[0].v === 52, 'stone counts double');
 });
-test('a saved night goes on exactly as it would have', () => {
-  const s = jump(2, { crew: { n: 180 } }); for (let i = 0; i < 900; i++) R.step(s, [still()]);
-  const copy = R.clone(s); for (let i = 0; i < 1500; i++) { R.step(s, [still()]); R.step(copy, [still()]); }
-  assert.deepEqual(JSON.parse(JSON.stringify(s)), JSON.parse(JSON.stringify(copy)));
+test('hits need contact: passing beside is free', () => { for (const t of [{ k: 'post', r: 0.42 }, { k: 'foe', v: 99 }, { k: 'wall', w: 1.4 }]) { const s = track([{ d: 5, x: -1.4, ...t }], { p: { x: 1.2 } }); assert.equal(go(s, 1.5).players[0].v, 20); } });
+test('the marked zone hurts, the rest does not, and then he can be hit', () => { for (const [x, hurt] of [[-1.5, true], [1.5, false]]) { const s = track([]); s.end = 2; s.boss.max = s.boss.hp = 500; s.ref = 40; while (s.boss.state !== 'windup') R.step(s, [0]); s.boss.zone = 'left'; s.players[0].x = x; while (s.boss.state !== 'smash') R.step(s, [0]); assert.equal(s.players[0].v < 20, hurt); if (!hurt) { go(s, 1.2); assert.ok(s.boss.hp < 500); } } });
+test('duel: one gate, one player; the stronger pushes; nobody drops out', () => {
+  const s = track([{ k: 'gate', pair: 1, d: 6, w: 3, op: '+', n: 50 }], { mode: 'two' }); go(s, 1.6); assert.equal(s.players.filter((p) => p.v > 20).length, 1);
+  const q = track([], { mode: 'two' }); q.players[0].v = 200; go(q, 1.2, [1, -1]); assert.ok(q.players[0].x > 0.1, 'player 1 pushes forward'); for (let i = 0; i < 6; i++) { const r = play({ mode: 'two', level: 3, seed: `n${i}` }, [bot({ skill: 0, rnd: dice('a') }), bot({ skill: 0.9, rnd: dice('b') })]); assert.equal(r.phase, 'won'); assert.ok(r.players.every((p) => p.v >= 5) && r.t < 150); }
 });
-test('what passes you lands on his cart, what you open does not', () => {
-  const s = R.newNight({ seed: 'c' }); run(s, makeBot({ skill: 0.8, seed: 2 }), (q) => q.phase !== 'street');
-  const left = s.cart.people + s.cart.weapons.length; assert.ok(left > 0); assert.equal(s.dealer.own + s.cart.people + Math.round(s.cart.lost / 2), s.dealer.max);
-});
-test('leaving a weapon arms the Dealer with that weapon', () => {
-  const s = jump(1); s.things = [{ kind: 'crate', type: 'weapon', what: 'spray', id: 999, x: 1, y: -3.9, hp: 9, max: 9, n: 0, flash: 0 }];
-  R.step(s, [still()]); assert.deepEqual(s.cart.weapons, [{ id: 'spray', lv: 1 }]); assert.equal(R.preview(s).weapons[0].id, 'spray');
-});
-test('beating him brings back what he had, with friends', () => {
-  const s = jump(1, { crew: { n: 500 } }); s.cart.people = 40; s.things = []; s.street.rows = []; s.street.dist = s.street.len + 1;
-  run(s, still, (q) => q.phase === 'fight'); const n = s.crews[0].n, lost = s.cart.lost; R.hitDealer(s, 1e9, s.crews[0]);
-  assert.equal(s.phase, 'loot'); assert.equal(s.crews[0].n, n + 40 * R.LOOT + lost);
-});
-test('weapons jam each other in one ring', () => {
-  assert.equal(RING.length, 6); for (const [i, w] of RING.entries()) { assert.equal(WEAPONS[w].beats, RING[(i + 1) % 6]); assert.equal(beatenBy(RING[(i + 1) % 6]), w); }
-});
-test('jamming his weapon lowers the odds, being jammed raises them', () => {
-  const odds = (his) => { const s = jump(2, { crew: { n: 200, weapons: [{ id: 'cork', lv: 2, cool: 0 }] } }); s.cart.weapons = [{ id: his, lv: 1 }]; return R.odds(s); };
-  assert.ok(odds('vac') < odds('tennis')); assert.ok(odds('toast') > odds('tennis'));
-});
-test('every person you leave him raises the odds', () => { const s = jump(2, { crew: { n: 200 } }), a = R.odds(s); s.cart.people = 60; assert.ok(R.odds(s) > a); });
-test('two hands: the weakest weapon goes to the Dealer when a third is opened', () => {
-  const s = jump(1); R.addWeapon(s, s.crews[0], 'toast', 3); const gone = R.addWeapon(s, s.crews[0], 'vac'); assert.equal(gone.id, 'cork'); assert.equal(s.crews[0].weapons.length, 2);
-  s.crews[0].specials.push('porter'); assert.equal(R.addWeapon(s, s.crews[0], 'blow'), null);
-});
-test('every combination is found when both weapons are there', () => {
-  for (const [k, [a, b]] of Object.entries(COMBOS)) { const s = jump(1); s.crews[0].weapons = [{ id: a, lv: 1, cool: 0 }]; R.addWeapon(s, s.crews[0], b); assert.ok(s.stats.combos[k], k); }
-});
-test('a shout at the right moment opens a crate clean and comes back sooner', () => {
-  const s = jump(1, { crew: { n: 40 } }); s.things = [{ kind: 'crate', type: 'people', what: null, id: 9, x: 0, y: 15, hp: 30, max: 90, n: 10, flash: 0 }];
-  R.step(s, [{ lane: 0, dibs: true }]); assert.equal(s.crews[0].n, 52); assert.ok(s.crews[0].dibs > 0.4 && s.crews[0].dibs < 0.6);
-});
-test('a shout stops him while he winds up', () => {
-  const s = jump(1, { crew: { n: 60 } }); s.things = []; s.street.rows = []; s.street.dist = s.street.len + 1; run(s, still, (q) => q.phase === 'fight');
-  assert.ok(run(s, (q) => ({ lane: Math.round(q.dealer.x), dibs: q.dealer.state === 'windup' }), (q) => q.stats.interrupts > 0 || q.phase !== 'fight')); assert.ok(s.stats.interrupts > 0);
-});
-test('losing on purpose never gives a weaker last fight', () => {
-  const none = R.ghostFor(R.newNight()), weak = R.ghostFor(R.newNight({ ghost: { n: 3, weapons: [{ id: 'cork', lv: 1 }], specials: [] } }));
-  assert.ok(weak.n >= none.n); assert.ok(weak.weapons[0].lv >= 2); assert.ok(R.ghostFor(R.newNight({ ghost: { n: 1e9, weapons: [{ id: 'cork', lv: 40 }], specials: [] } })).n <= PEOPLE[5] * 6);
-});
-test('one thrown night does not replace a strong old crew', () => {
-  const strong = { n: 50000, weapons: [{ id: 'cork', lv: 5 }], specials: [] }, bad = { n: 30, weapons: [{ id: 'cork', lv: 1 }], specials: [] }, a = R.nextGhost(strong, bad);
-  assert.equal(a.fresh, false); assert.equal(a.ghost.n, 46000); assert.equal(R.nextGhost(bad, strong).ghost, strong); assert.equal(R.nextGhost(null, bad).ghost, bad);
-});
-test('harder nights: junk sticks for one more street and no longer', () => {
-  const s = jump(1, { opts: { night: 2 } }), next = () => { s.phase = 'choose'; s.offer = { weapons: [], streets: ['tram'] }; R.chooseStreet(s, 0); };
-  s.crews[0].junk = ['dog']; next(); assert.deepEqual(s.crews[0].junk, ['dog']); next(); assert.deepEqual(s.crews[0].junk, []);
-});
-test('the daily run lays out the same streets for everyone', () => {
-  const a = R.newNight({ seed: '2027-01-01', daily: true }), b = R.newNight({ seed: '2027-01-01', daily: true }), c = R.newNight({ seed: '2027-01-02', daily: true });
-  assert.deepEqual(a.street.rows, b.street.rows); assert.notDeepEqual(a.street, c.street);
-});
-test('nothing opens in a lane closed by road works', () => {
-  const s = jump(2, { id: 'works', crew: { n: 200 } }); let saw = false;
-  for (let i = 0; i < 60 * 60 && s.phase === 'street'; i++) { const shut = R.closedLane(s, 0); if (shut != null) saw = true; R.step(s, [{ lane: shut ?? 0, dibs: false }]); const now = R.closedLane(s, 0); if (now != null) assert.notEqual(s.crews[0].lane, now); }
-  assert.ok(saw);
-});
-test('nobody gets junk by accident: the sprinkler leaves it alone in the next lane', () => {
-  const s = jump(1, { crew: { n: 60, weapons: [{ id: 'spray', lv: 3, cool: 0 }] } }), junk = (x, id) => ({ kind: 'crate', type: 'junk', what: 'dog', id, x, y: 9, hp: 5, max: 5, n: 0, flash: 0 });
-  s.street.rows = []; s.things = [junk(1, 901)]; run(s, still, (q) => !q.things.length); assert.deepEqual(s.crews[0].junk, []); assert.deepEqual(s.cart.junk, ['dog']);
-  const q = jump(1, { crew: { n: 60 } }); q.street.rows = []; q.things = [junk(0, 902)]; run(q, still, (z) => !z.things.length); assert.deepEqual(q.crews[0].junk, ['dog']);
-});
-test('the pickpocket never leaves him with the same weapon twice', () => {
-  const s = jump(5, { id: 'home', crew: { n: 9000, specials: ['thief'], weapons: [{ id: 'cork', lv: 4, cool: 0 }, { id: 'tennis', lv: 2, cool: 0 }] } });
-  s.street.rows = []; s.things = []; s.cart.weapons = [{ id: 'vac', lv: 9 }]; s.street.dist = s.street.len + 1; run(s, still, (q) => q.phase === 'parade');
-  const ids = s.dealer.weapons.map((w) => w.id); assert.equal(new Set(ids).size, ids.length); assert.ok(s.crews[0].weapons.some((w) => w.id === 'vac'));
-});
+test('state survives saving and stays tidy', () => { for (const level of [1, 5, 30, 200]) play({ level, seed: 'z', watch: (s) => { for (const p of s.players) assert.ok(Number.isInteger(p.v) && p.v >= 0 && Math.abs(p.x) <= s.W && Number.isFinite(p.y)); } }, [bot({ skill: 0.5, rnd: dice('c') })]); });

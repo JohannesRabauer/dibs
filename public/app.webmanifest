@@ -1,0 +1,1 @@
+{ "name": "Run Guy", "short_name": "Run Guy", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "any", "background_color": "#a9dcf5", "theme_color": "#a9dcf5", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

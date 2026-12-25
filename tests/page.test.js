@@ -1,24 +1,6 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { STRINGS } from '../public/js/i18n.js';
-import { WORDS } from '../public/js/series.js';
-import * as C from '../public/js/content.js';
-import { GOALS } from '../public/js/goals.js';
-const read = (f) => readFileSync(new URL('../public/' + f, import.meta.url), 'utf8'), mine = readdirSync(new URL('../public/js/', import.meta.url)).filter((f) => f !== 'series.js');
-const holes = (x) => (x.match(/\{\w+\}/g) || []).sort().join();
-test('both languages have the same texts with the same gaps', () => {
-  const { en, de } = STRINGS; assert.deepEqual(Object.keys(en).sort(), Object.keys(de).sort());
-  for (const k in en) { assert.ok(en[k] && de[k], k); assert.equal(holes(en[k]), holes(de[k]), k); assert.ok(!(k in WORDS.en), `${k} exists in the series already`); }
-});
-test('German speaks informally', () => { for (const [k, x] of Object.entries(STRINGS.de)) assert.ok(!/\b(Ihnen|Ihre?[mnrs]?)\b|(können|müssen|wählen|klicken|haben) Sie\b/.test(x), k); });
-test('every text the page asks for exists', () => {
-  const all = { ...WORDS.en, ...STRINGS.en }, src = mine.map((f) => read('js/' + f)).join('\n');
-  for (const [, k] of src.matchAll(/\bt\('(\w+)'\s*[,)]/g)) assert.ok(k in all, k);
-  for (const w in C.WEAPONS) { assert.ok(all['w_' + w] && all['wd_' + w], w); } for (const x of C.SPECIALS) assert.ok(all['s_' + x] && all['sd_' + x]); for (const x of C.JUNK) assert.ok(all['j_' + x] && all['jd_' + x]);
-  for (const x in C.STREETS) assert.ok(all['st_' + x] && all['sr_' + x]); for (const x in C.COMBOS) assert.ok(all['c_' + x] && all['cd_' + x]); for (const x in C.STARTERS) assert.ok(all['b_' + x] && all['bd_' + x]); for (const g of GOALS) assert.ok(all['g_' + g.id] && all['u_' + g.gives]);
-});
-test('the page asks no other server and uses relative paths', () => {
-  for (const f of ['index.html', 'style.css', ...mine.map((f) => 'js/' + f)]) { const x = read(f).replaceAll('http://www.w3.org/2000/svg', ''); assert.ok(!/(fetch\(|XMLHttpRequest|WebSocket|sendBeacon|https?:\/\/(?!johannesrabauer\.github\.io))/.test(x), f); assert.ok(!/(src|href)="\//.test(x), f); }
-});
-test('the rules know no page, clock or loose chance', () => { for (const f of ['rules.js', 'street.js', 'content.js', 'rng.js', 'goals.js']) assert.ok(!/Math\.random|Date\b|document|window|performance|localStorage/.test(read('js/' + f).replace(/\/\/.*|\/\*[^]*?\*\//g, '')), f); });
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync } from 'node:fs'; import { TEXT } from '../public/js/i18n.js'; import * as R from '../public/js/rules.js'; import { BODIES, run, stand, down, cheer, tumble } from '../public/js/figures.js';
+const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => typeof v === 'object' ? keys(v, `${p}${k}.`) : [`${p}${k}`]).sort();
+test('both languages say the same things', () => { assert.deepEqual(keys(TEXT.de), keys(TEXT.en)); for (const l of ['de', 'en']) { assert.equal(TEXT[l].ages.length, 8); for (const c of R.CHARS) assert.ok(TEXT[l].char[c.id] && BODIES[c.id]); for (const u of R.UPGRADES) assert.ok(TEXT[l].up[u.id]); } });
+test('every text used on the page exists', () => { const src = readFileSync('public/js/main.js', 'utf8'), all = new Set(keys(TEXT.en)); for (const [, k] of src.matchAll(/\bt\('([\w.]+)'/g)) assert.ok(all.has(k), k); });
+test('nothing is loaded from elsewhere', () => { for (const f of ['index.html', 'style.css', ...readdirSync('public/js').filter((x) => x !== 'series.js').map((x) => `js/${x}`)]) assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(readFileSync(`public/${f}`, 'utf8')), f); });
+test('every pose is complete', () => { for (const p of [...Array(8).keys()].flatMap((a) => [run(a, 1), stand(1, a)]).concat([down(0.5), down(3, 2), cheer(1), tumble(0.2)])) assert.ok(p.length === 20 && p.every(Number.isFinite)); });
