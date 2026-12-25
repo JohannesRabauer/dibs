@@ -1,0 +1,13 @@
+{
+  "name": "dibs",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A crowd runner in which everything you leave behind is used against you.",
+  "scripts": {
+    "test": "node --test",
+    "start": "node tools/serve.js",
+    "sim": "node tools/sim.js"
+  },
+  "engines": { "node": ">=20" }
+}
