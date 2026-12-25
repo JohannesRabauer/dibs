@@ -122,6 +122,8 @@ export class Stage {
     // closed lanes and tram warnings lie on the road
     const st = s.street; for (const b of st.block || []) { const y0 = Math.max(-9, b.at - st.dist), y1 = Math.min(R.VIEW, b.at + b.len - st.dist); if (y1 > y0) this.quad(g, b.lane - 0.48, b.lane + 0.48, y0, y1, '#8f7658'); }
     if (st.tram && st.tram.t < 2.6) { g.globalAlpha = 0.55 + 0.25 * Math.sin(this.time * 9); this.quad(g, st.tram.lane - 0.48, st.tram.lane + 0.48, -8, R.VIEW, '#f0b93a'); g.globalAlpha = 1; for (let i = 0; i < 4; i++) { const y = 34 - ((this.time * 14 + i * 9) % 36); this.arrow(g, st.tram.lane, y, 0.3); } }
+    // Before a gust, arrows run across the road the way everything is about to move.
+    if (st.wind && st.wind.t < 2.2) { const d = st.wind.dir, p = (this.time * 1.1) % 1; g.strokeStyle = PAPER; g.lineCap = 'round'; g.lineJoin = 'round'; for (const y of [8, 14, 21, 30]) for (let i = 0; i < 4; i++) { const x = d * (-1.5 + ((i + p) % 4) * 0.78); if (Math.abs(x) > 1.36) continue; g.beginPath(); g.moveTo(this.X(x - d * 0.12, y + 1.3), this.Y(y + 1.3)); g.lineTo(this.X(x + d * 0.1, y), this.Y(y)); g.lineTo(this.X(x - d * 0.12, y - 1.3), this.Y(y - 1.3)); g.strokeStyle = INK; g.lineWidth = Math.max(6, 20 * this.s(y)); g.stroke(); g.strokeStyle = '#f0b93a'; g.lineWidth = Math.max(3, 11 * this.s(y)); g.stroke(); } }
     for (const h of s.haz) if (h.kind === 'mark') { const p = 0.5 + 0.5 * Math.sin(this.time * 14); g.globalAlpha = 0.45 + 0.2 * p; this.quad(g, h.x - h.half * 0.94, h.x + h.half * 0.94, -1.5, Math.max(4, (s.dealer?.y ?? 20) - 1.5), '#c8324f'); g.globalAlpha = 1; for (let i = 0; i < 3; i++) this.arrow(g, h.x, 14 - ((this.time * 12 + i * 5) % 15), 0.26, PAPER); }
       else if (h.kind === 'spray') { for (const l of [-1, 0, 1]) if (l !== h.gap) { g.globalAlpha = 0.35; this.quad(g, l - 0.48, l + 0.48, Math.max(-2, h.y - 3), h.y + 1, '#5fa9cc'); g.globalAlpha = 1; } } else if (h.kind === 'gust' || h.kind === 'suck') { g.globalAlpha = 0.4; this.quad(g, h.x - 0.48, h.x + 0.48, -1, s.dealer.y - 1, h.kind === 'gust' ? PAPER : '#9a6fa0'); g.globalAlpha = 1; for (let i = 0; i < 5; i++) { const q = (this.time * 1.8 + i / 5) % 1, y = h.kind === 'gust' ? lerp(s.dealer.y - 2, -1, q) : lerp(-1, s.dealer.y - 2, q); put(g, 'shot', 'puff', 0, this.X(h.x + Math.sin(i * 9) * 0.3, y), this.Y(y) - 10, this.lane * this.s(y) * 0.9); } }
   }
@@ -228,7 +230,7 @@ export class Stage {
   }
   /** One by one, before the fight: this is what he has, and it came from you. */
   parade(g, s) {
-    const items = s.dealer.items, per = this.tall ? 3 : 6, w = this.tall ? Math.min(112, this.W * 0.29) : clamp(this.lane * 0.78, 70, 150);
+    const items = s.dealer.items, per = this.tall ? (items.length > 6 ? 4 : 3) : 6, w = this.tall ? Math.min(112, this.W * (per > 3 ? 0.215 : 0.29)) : clamp(this.lane * 0.78, 70, 150);
     items.forEach((it, i) => {
       const age = s.pt - 1.3 - i * 0.6; if (age < 0) return; const row = Math.floor(i / per), n = Math.min(per, items.length - row * per), e = Math.min(1, age * 5), pop = age < 0.2 ? 0.5 + e * 0.65 : 1.15 - Math.min(0.15, (age - 0.2) * 1.2);
       const x = this.cx + ((i % per) - (n - 1) / 2) * w * 1.1, y = this.Y(this.tall ? 9 : 12) + row * w * 1.24;

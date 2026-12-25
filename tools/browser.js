@@ -34,11 +34,15 @@ export async function open(o = {}) {
   const fits = () => js(`(()=>{const bad=[];const p=[...document.querySelectorAll('.gs-dialog .gs-card,#panel .gs-card')].at(-1);document.querySelectorAll('button,#hud *,.gs-hint').forEach(b=>{const r=b.getBoundingClientRect(),v=getComputedStyle(b);if(!r.width||v.visibility==='hidden'||v.opacity==='0'||b.tagName==='CANVAS'||b.closest('svg'))return;if(b.scrollWidth>b.clientWidth+1&&v.display!=='inline'||r.right>innerWidth+1||r.left<-1||!(p&&p.contains(b))&&(r.top<-1||r.bottom>innerHeight+1)||(b.tagName==='BUTTON'&&(r.height<41.5||r.width<41.5)))bad.push((b.id||b.className)+' '+b.textContent.slice(0,24)+' '+Math.round(r.width)+'x'+Math.round(r.height)+' @'+Math.round(r.x)+','+Math.round(r.y));});return{side:Math.max(document.documentElement.scrollWidth-innerWidth,p?p.scrollWidth-p.clientWidth:0),scroll:p?p.scrollHeight-p.clientHeight:0,bad:bad.slice(0,12)}})()`);
   const state = () => js(`JSON.stringify(dibs.s)`).then((t) => JSON.parse(t));
   const lanePos = (l) => js(`[dibs.stage.cx+${l}*dibs.stage.lane, innerHeight*0.6]`);
-  let held = 0, down = false;
+  let held = 0;
   const steer = async (act) => {
     if (o.input === 'keys') { const cur = await js('dibs.s.crews[0].lane'); if (act.lane < cur) await key('ArrowLeft', 'ArrowLeft', 37); if (act.lane > cur) await key('ArrowRight', 'ArrowRight', 39); if (act.dibs) await key(' ', 'Space', 32); return; }
     const [x, y] = await lanePos(act.lane);
-    if (touch) { if (act.dibs) { if (down) { await cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); down = false; } await click(x, y); } else { await cmd('Input.dispatchTouchEvent', { type: down ? 'touchMove' : 'touchStart', touchPoints: [{ x, y, id: 1 }] }); down = true; } return; }
+    if (touch) { // a relative drag, like a thumb: down, across, up
+      const cur = await js('dibs.s.crews[0].lane'), px = await js('Math.min(56, dibs.stage.lane * 0.5)'), x0 = W / 2, d = act.lane - cur;
+      if (d) { await cmd('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y, id: 1 }] }); await cmd('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + d * px * 1.15, y, id: 1 }] }); await cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+      if (act.dibs) await click(x0, y); return;
+    }
     await cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none' }); if (act.dibs) await click(x, y); held++;
   };
   return { cmd, js, sleep, shot, click, press, key, fits, state, steer, errors, o, close: () => { sock.close(); chrome.kill(); } };

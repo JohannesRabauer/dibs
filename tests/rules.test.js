@@ -55,6 +55,10 @@ test('losing on purpose never gives a weaker last fight', () => {
   const none = R.ghostFor(R.newNight()), weak = R.ghostFor(R.newNight({ ghost: { n: 3, weapons: [{ id: 'cork', lv: 1 }], specials: [] } }));
   assert.ok(weak.n >= none.n); assert.ok(weak.weapons[0].lv >= 2); assert.ok(R.ghostFor(R.newNight({ ghost: { n: 1e9, weapons: [{ id: 'cork', lv: 40 }], specials: [] } })).n <= PEOPLE[5] * 6);
 });
+test('one thrown night does not replace a strong old crew', () => {
+  const strong = { n: 50000, weapons: [{ id: 'cork', lv: 5 }], specials: [] }, bad = { n: 30, weapons: [{ id: 'cork', lv: 1 }], specials: [] }, a = R.nextGhost(strong, bad);
+  assert.equal(a.fresh, false); assert.equal(a.ghost.n, 46000); assert.equal(R.nextGhost(bad, strong).ghost, strong); assert.equal(R.nextGhost(null, bad).ghost, bad);
+});
 test('harder nights: junk sticks for one more street and no longer', () => {
   const s = jump(1, { opts: { night: 2 } }), next = () => { s.phase = 'choose'; s.offer = { weapons: [], streets: ['tram'] }; R.chooseStreet(s, 0); };
   s.crews[0].junk = ['dog']; next(); assert.deepEqual(s.crews[0].junk, ['dog']); next(); assert.deepEqual(s.crews[0].junk, []);

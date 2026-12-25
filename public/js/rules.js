@@ -103,6 +103,8 @@ export function ghostFor(s) {
   return { n: Math.round(clamp(g.n, floor, PEOPLE[5] * 6)), weapons: g.weapons.slice(0, 3).map((w) => ({ id: w.id, lv: clamp(w.lv, 2, 6) })), specials: g.specials || [], own: true };
 }
 export const makeGhost = (s) => ({ n: s.stats.maxPeople, weapons: s.crews[0].weapons.map((w) => ({ id: w.id, lv: w.lv })), specials: [...s.crews[0].specials] });
+/** A much weaker crew does not push out a strong old one, it only lets it fade a little: losing on purpose does not make the next last fight easy. */
+export const nextGhost = (old, now) => (old && now.n < old.n * 0.6 ? { ghost: { ...old, n: Math.round(old.n * 0.92) }, fresh: false } : { ghost: now, fresh: true });
 
 // ---------- opening and leaving ----------
 function giveWeapon(s, w) { const o = s.cart.weapons.find((x) => x.id === w.id); if (o) o.lv = Math.max(o.lv + 1, w.lv); else s.cart.weapons.push({ id: w.id, lv: w.lv }); }

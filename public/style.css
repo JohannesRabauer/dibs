@@ -54,6 +54,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #9dbb7c; ove
 .foot { position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 10px 20px 20px; background: var(--gs-paper); display: grid; }
 .nights { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; } .gs .nights button { min-width: 44px; min-height: 44px; font: 900 17px/1 var(--gs-display); border: 3px solid var(--gs-ink); border-radius: 10px; background: var(--gs-paper); cursor: pointer; } .gs .nights button[aria-pressed=true] { background: var(--gs-ink); color: var(--gs-paper); }
 
+#banner.long b { font-size: clamp(24px, 4.4vmin, 40px); -webkit-text-stroke-width: 8px; }
+.gs .gs-row > .gs-lang { flex: 0 0 auto; width: auto; }
+.gone-now { visibility: hidden; }
+@media (pointer: coarse) { .pick kbd { display: none; } }
 /* Phones: both sides shrink to a strip above the road */
 @media (max-width: 760px) and (orientation: portrait) {
   #hud { padding: calc(env(safe-area-inset-top) + 8px) 8px 8px; } .plate { padding: 4px 9px 5px; border-radius: 12px; } #score { min-width: 132px; } #score .gs-score { font-size: 24px; } #way { margin-top: 3px; } .gs #tools .gs-btn.icon { width: 44px; min-height: 44px; height: 44px; }
@@ -63,11 +67,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #9dbb7c; ove
   .picks { grid-template-columns: 1fr 1fr; } .gs .pick { padding: 7px 5px; font-size: 14.500px; } .pick b { font-size: 16.500px; } .pick kbd { display: none; }
 }
 .gear .lv { display: none; }
+@media (max-width: 420px) and (orientation: portrait) { .side .gear canvas { width: 25px !important; height: 25px !important; } .side .gear .lv { font-size: 12.5px; } .side .big { font-size: 18px; } .side .many { margin-top: -15px; gap: 0; } }
 @media (max-width: 380px) { .gs button.gs-btn { padding: 8px 6px; font-size: 16px; } .col { gap: 9px; } }
 @media (max-height: 520px) and (orientation: landscape) {
   #hud { padding-top: 8px; } .plate { padding: 3px 9px 4px; } #score { min-width: 128px; } #score .gs-score { font-size: 23px; } #way { margin-top: 2px; } .side { width: clamp(150px, 21vw, 200px); bottom: 8px; padding: 5px 9px 7px; } .side h2 { font-size: 15px; } .side .big { font-size: 22px; } .side .big small { font-size: 14px; } .gear { display: flex; gap: 5px; margin-top: 2px; } .gear > div { display: block; min-height: 0; } .gear b, .gear span { display: none; } .gear canvas { width: 32px !important; height: 32px !important; } .chips { margin-top: 3px; } .chip { font-size: 0; padding: 0; } .chip.combo { font-size: 14px; padding: 0 5px; } #shout { margin-top: 4px; } #shout p { display: none; } #shout div { height: 11px; border-width: 2px; } .odds { margin-top: 4px; } .odds p { display: none; } .odds div { height: 12px; border-width: 2px; } .odds i { height: 18px; top: -5px; } .odds b { font-size: 14px; }
   #hint { font-size: 15px; padding: 3px 11px; bottom: 6px; max-width: calc(100vw - 440px); } #banner { top: 20%; } #banner span { font-size: 15px; margin-top: 2px; } .foot { bottom: -12px; margin: 0 -12px -12px; padding: 7px 12px 12px; }
-  .menu, .over { width: min(740px, 100%); grid-template-columns: 1fr 1fr; column-gap: 20px; align-items: center; } .col { gap: 7px; } .who > div { min-height: 50px; } .who small, .note { font-size: 14px; } .gs-lang button { min-height: 38px !important; } .pick .strip { height: 40px; } .gs .pick { padding: 6px; font-size: 14px; }
+  .menu, .over { width: min(740px, 100%); grid-template-columns: 1fr 1fr; column-gap: 20px; align-items: center; } .col { gap: 7px; } .who > div { min-height: 50px; } .who small, .note { font-size: 14px; } .gs .gs-lang button { min-height: 44px; } .haul canvas { display: none !important; } .haul b { font-size: 22px; } .happened { font-size: 19px; } .gs-card h3 { font-size: 17px; } .wide .pick canvas { max-width: 46px; max-height: 46px; } .wide .pick .strip canvas { max-width: none; max-height: none; } .pick .strip { height: 40px; } .gs .pick { padding: 6px; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { #banner.on { animation-name: calm; } #hint { transition: none; } @keyframes calm { 0%, 90% { opacity: 1; } 100% { opacity: 0; } } }
 @media (min-width: 1700px) and (min-height: 940px) { .side, #score, #tools, #hint, #panel > .gs-card { zoom: 1.22; } .side { width: 266px; } #panel > .gs-card { max-height: calc((100dvh - 24px) / 1.22); } }
