@@ -38,7 +38,11 @@ How it was played: in real Chrome through real mouse, key and touch events, stee
 | Night 3 was a wall: from 44 % wins to 8 %. | The nights get harder step by step. |
 | Phone: numbers lay on icons, parade cards ran off the screen, long goals filled the road. | Smaller icons, four cards per row, smaller text. |
 | Changing the language in the pause emptied the panels. | Fixed. |
+| With the pickpocket he could end up with the same weapon twice. | Fixed. |
+| Seven goals in one good first night, and the list pushed "Play again" off the card. | Goals ask for more, the card sums them up, the button stays in view. |
 | The direction of a gust was only in the hint. | Gold arrows run across the road. |
+
+Three full nights just before the last small changes (stronger jamming, slower goals): mouse at 1280x720 won in 9:51, touch at 390x844 in German won in 12:01, keyboard at 1440x900 lost the last fight. Earlier ones ran at 1440x900, 1920x1080, 2560x1080 and 844x390. No console errors.
 
 ## What the bots say now
 

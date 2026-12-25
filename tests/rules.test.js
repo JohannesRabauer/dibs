@@ -77,3 +77,8 @@ test('nobody gets junk by accident: the sprinkler leaves it alone in the next la
   s.street.rows = []; s.things = [junk(1, 901)]; run(s, still, (q) => !q.things.length); assert.deepEqual(s.crews[0].junk, []); assert.deepEqual(s.cart.junk, ['dog']);
   const q = jump(1, { crew: { n: 60 } }); q.street.rows = []; q.things = [junk(0, 902)]; run(q, still, (z) => !z.things.length); assert.deepEqual(q.crews[0].junk, ['dog']);
 });
+test('the pickpocket never leaves him with the same weapon twice', () => {
+  const s = jump(5, { id: 'home', crew: { n: 9000, specials: ['thief'], weapons: [{ id: 'cork', lv: 4, cool: 0 }, { id: 'tennis', lv: 2, cool: 0 }] } });
+  s.street.rows = []; s.things = []; s.cart.weapons = [{ id: 'vac', lv: 9 }]; s.street.dist = s.street.len + 1; run(s, still, (q) => q.phase === 'parade');
+  const ids = s.dealer.weapons.map((w) => w.id); assert.equal(new Set(ids).size, ids.length); assert.ok(s.crews[0].weapons.some((w) => w.id === 'vac'));
+});

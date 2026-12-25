@@ -366,7 +366,7 @@ export function closedLane(s, y = 0, ahead = 7) { if (s.street?.id !== 'works' |
 function startParade(s) {
   s.phase = 'parade'; s.pt = 0; s.things = []; s.shots = []; s.street.tram = null; s.street.wind = null;
   const p = preview(s), c = s.crews[0];
-  if (has(c, 'thief') && p.weapons.length) { const w = p.weapons.reduce((a, b) => (b.lv > a.lv ? b : a)); p.weapons = p.weapons.filter((x) => x !== w); s.cart.weapons = s.cart.weapons.filter((x) => x.id !== w.id); s.ev.push({ t: 'stolen', id: w.id }); const gone = addWeapon(s, c, w.id, w.lv); if (gone) p.weapons.push({ id: gone.id, lv: gone.lv }), giveWeapon(s, gone); }
+  if (has(c, 'thief') && p.weapons.length) { const w = p.weapons.reduce((a, b) => (b.lv > a.lv ? b : a)); p.weapons = p.weapons.filter((x) => x !== w); s.cart.weapons = s.cart.weapons.filter((x) => x.id !== w.id); s.ev.push({ t: 'stolen', id: w.id }); const gone = addWeapon(s, c, w.id, w.lv); if (gone) p.weapons = mergeWeapons(p.weapons, [gone]), giveWeapon(s, gone); }
   p.items = [];
   if (p.ghost) p.items.push({ type: 'ghost', n: p.ghostN });
   if (s.cart.people + Math.round(s.cart.lost / 2) > 0) p.items.push({ type: 'people', n: s.cart.people + Math.round(s.cart.lost / 2) });

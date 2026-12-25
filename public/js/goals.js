@@ -10,7 +10,7 @@ export const GOALS = [
 export function reached(s, combos = {}) {
   const got = [], q = s.stats, l = s.phase === 'loot' ? s.last : null;
   if (l) { got.push('first'); if (l.hadJunk >= 2) got.push('junk'); if (l.jammed) got.push('jam'); if (l.odds >= ZONES[1]) got.push('brave'); if (s.k >= 2 && l.fell === 0) got.push('spotless'); if (l.ghost) { got.push('win'); if (s.ghost) got.push('old'); } }
-  if (q.doubles >= 3) got.push('double'); if (q.clean >= 8) got.push('clean'); if (q.interrupts >= 4) got.push('stop'); if (Object.keys({ ...combos, ...q.combos }).length >= 3) got.push('combo'); if (s.k >= 8) got.push('far');
+  if (q.doubles >= 5) got.push('double'); if (q.clean >= 12) got.push('clean'); if (q.interrupts >= 6) got.push('stop'); if (Object.keys({ ...combos, ...q.combos }).length >= 3) got.push('combo'); if (s.k >= 8) got.push('far');
   return got;
 }
 const has = (goals, gift) => GOALS.some((g) => g.gives === gift && goals[g.id]);
