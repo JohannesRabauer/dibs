@@ -34,7 +34,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 addEventListener('resize', () => V && size());
 
 // ---- small helpers for screens
-const ICON = { coin: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc02e"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#e08a00" stroke-width="2.5"/></svg>', gear: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>' };
+const ICON = { coin: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc02e"/><circle cx="12" cy="12" r="8.8" fill="none" stroke="#f09a10" stroke-width="2"/><path d="M12 5.6l1.9 4 4.4.6-3.2 3 .8 4.4-3.9-2.1-3.9 2.1.8-4.4-3.2-3 4.4-.6z" fill="#fff3b0"/></svg>', gear: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>' };
 const coinText = (n) => `<span class="coins">${ICON.coin}<b>${num(n)}</b></span>`;
 function show(html, cls, acts) { panel.className = cls; panel.innerHTML = html; panel.hidden = false; panel.onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; A.unlock(); A.play('tap'); acts[b.dataset.a]?.(b.dataset.v, b); }; panel.scrollTop = 0; (panel.querySelector('[data-first]') ?? panel.querySelector('button'))?.focus({ preventScroll: true }); }
 const btn = (a, text, cls = '', extra = '') => `<button type="button" class="btn ${cls}" data-a="${a}" ${extra}>${text}</button>`;

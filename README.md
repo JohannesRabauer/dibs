@@ -8,13 +8,13 @@ A 3D runner for phone and browser. You start in the Stone Age, and every gate yo
 
 - **Your number is everything.** Gates raise or lower it. Rivals with a lower number fall over, higher ones hit you.
 - **Eight ages, eight abilities.** The Roman shield takes a hit, the steam engineer runs through walls, the future hovers over gaps.
-- **A boss ends every level.** Leave the red area, then you strike by yourself. After four rounds he gets angry.
-- **Endless levels** built at random, faster and harder each time. Coins buy upgrades and seven characters.
+- **A boss ends every level.** Leave the red area, then you strike by yourself. After four rounds he gets angry. Every third one is a mammoth or a dinosaur.
+- **Endless levels** built at random, longer, faster and harder each time: about a minute for the first, over two for level 20. Later ones bring rolling boulders, spikes that come and go, and crowned captains. Coins buy upgrades and seven characters.
 - **Two players** on one device: same track, one gate for one player, shoulder to shoulder. Best of three.
 
 Controls: hold the left or right half of the screen, or use the arrow keys or A and D. Two players: A and D against the arrow keys, or two fields each on a phone.
 
-![Two players against the mammoth](docs/screenshots/two-players.webp)
+![Two players side by side](docs/screenshots/two-players.webp)
 
 ```
 npm start       # http://localhost:4181/dibs/

@@ -2,10 +2,11 @@
 import * as R from '../public/js/rules.js';
 /** Danger and worth of being at x when passing thing t. */
 function worth(s, p, t, x) {
-  const eta = Math.max(0, (t.d - s.d) / s.speed), tx = t.m ? t.x + Math.sin((s.t + eta) * t.m.sp + t.m.ph) * t.m.amp : t.x, off = Math.abs(x - tx);
+  const eta = Math.max(0, (t.d - s.d) / (s.speed + (t.go ? t.sp : 0))), tx = t.m ? t.x + Math.sin((s.t + eta) * t.m.sp + t.m.ph) * t.m.amp : t.x, off = Math.abs(x - tx);
   if (t.k === 'coin') return off < 0.6 ? p.v * 0.012 + 0.3 : 0;
   if (t.k === 'gate') { if (off > t.w + 0.1) return 0; return t.op === '+' ? t.n : t.op === '-' ? -t.n : t.op === '×' ? p.v * (t.n - 1) : t.op === '÷' ? -p.v / 2 : p.v * 0.16; }
-  if (t.k === 'foe') return off > 0.95 ? 0 : R.beats(p, t) ? off < 0.6 ? t.v * 0.12 + 1 : 0 : -p.v * 0.3 - 5;
+  if (t.k === 'foe') return off > (t.r ?? 0.4) + 0.55 ? 0 : R.beats(p, t) ? off < 0.6 ? t.v * 0.12 + 1 : 0 : -p.v * 0.3 - 5;
+  if (t.k === 'spikes') return off > t.w + 0.2 || Math.sin((s.t + eta) * t.sp + t.ph) < 0 ? 0 : -p.v * 0.25 - 5;
   const smash = t.k === 'wall' && (p.age === 5 || p.giant > 1), reach = t.k === 'wall' ? t.w + 0.5 : t.k === 'bar' ? Math.abs(Math.cos((s.t + eta) * t.sp + t.ph)) * t.len + 0.65 : t.r + 0.55;
   return smash || off > reach ? 0 : -p.v * 0.25 - 5;
 }
