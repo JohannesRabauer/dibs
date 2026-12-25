@@ -8,7 +8,7 @@ export const VIEW = 46;           // metres you can see ahead
 export const DIBS_TIME = 7;       // seconds until the crew can shout again
 export const LOOT = 3;            // everybody you left behind brings two friends
 /** What is left of a weapon that is jammed in a fight. */
-export const JAM = 0.4;
+export const JAM = 0.2;
 const PASS = -4;                  // here the Dealer reaches what you left
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -417,7 +417,7 @@ function dealerTurn(s) {
   const dy = (d.wantY ?? 22) - d.y; d.y += Math.sign(dy) * Math.min(Math.abs(dy), 9 * DT);
   if (d.state === 'parade') { d.state = 'move'; d.st = 1; }
   if (d.st <= 0) {
-    if (d.state === 'windup' && d.att.jam) { s.stats.jam++; s.ev.push({ t: 'jam', id: d.att.id, x: d.x, y: d.y }); s.haz = s.haz.filter((h) => h.kind !== 'mark'); d.state = 'dizzy'; d.st = 1.3; d.att = null; } else if (d.state === 'windup') { act(s, d, c); d.state = 'act'; d.st = ATTACK[d.att.id].act; } else if (d.state === 'act' || d.state === 'dizzy') {
+    if (d.state === 'windup' && d.att.jam) { s.stats.jam++; s.ev.push({ t: 'jam', id: d.att.id, x: d.x, y: d.y }); s.haz = s.haz.filter((h) => h.kind !== 'mark'); d.state = 'dizzy'; d.st = 1.9; d.att = null; } else if (d.state === 'windup') { act(s, d, c); d.state = 'act'; d.st = ATTACK[d.att.id].act; } else if (d.state === 'act' || d.state === 'dizzy') {
       d.state = 'move'; d.st = 1.05 + random(r) * 0.4; d.att = null;
       d.lane = random(r) < 0.45 ? c.lane : pick(r, [-1, 0, 1]); d.wantY = 9 + random(r) * 12;
     } else {

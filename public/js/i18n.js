@@ -76,4 +76,4 @@ let lang = 'en';
 export const setLang = (l) => { lang = l; }; export const getLang = () => lang;
 export function t(key, vars = {}) { const x = STRINGS[lang][key] ?? WORDS[lang][key]; if (x == null) throw new Error('No text for ' + key); return x.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? ''); }
 /** 1,234 and 12.3k: short enough for a crate. */
-export function num(n, short = false) { const loc = lang === 'de' ? 'de-DE' : 'en-US'; if (short && n >= 1e6) return (n / 1e6).toLocaleString(loc, { maximumFractionDigits: 1 }) + (lang === 'de' ? ' Mio' : 'M'); if (short && n >= 1e4) return (n / 1e3).toLocaleString(loc, { maximumFractionDigits: n >= 1e5 ? 0 : 1 }) + (lang === 'de' ? 'T' : 'k'); return Math.round(n).toLocaleString(loc); }
+export function num(n, short = false) { const loc = lang === 'de' ? 'de-DE' : 'en-US'; if (short && n >= 1e6) return (n / 1e6).toLocaleString(loc, { maximumFractionDigits: 1 }) + (lang === 'de' ? ' Mio' : 'M'); if (short && n >= (lang === 'de' ? 1e5 : 1e4)) return (n / 1e3).toLocaleString(loc, { maximumFractionDigits: n >= 1e5 ? 0 : 1 }) + (lang === 'de' ? ' Tsd.' : 'k'); return Math.round(n).toLocaleString(loc); }
