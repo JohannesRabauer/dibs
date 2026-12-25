@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { R } from './helpers.js';
-test('200 levels: ordered, inside the track, with a way through every row', () => { for (let level = 1; level <= 200; level++) { const s = R.newRun({ level, seed: `w${level}` }); assert.ok(s.things.length > 30 && s.end > 150 && s.end < 1400);
+test('200 levels: ordered, inside the track, with a way through every row', () => { for (let level = 1; level <= 200; level++) { const s = R.newRun({ level, seed: `w${level}` }); assert.ok(s.things.length > 30 && s.end > 150 && s.end < 2400);
   for (const t of s.things) { assert.ok(Math.abs(t.x) <= s.W && t.d > 0 && t.d < s.end, `${level} ${t.k}`); if (t.k === 'gate' || t.k === 'foe') assert.ok((t.n ?? t.v ?? 1) > 0); if (t.k === 'foe') assert.ok(R.onFloor(s, t.d, t.x)); }
   const rows = Map.groupBy(s.things.filter((t) => t.k === 'foe' || t.k === 'post' || t.k === 'wall'), (t) => t.d); for (const [d, row] of rows) { let free = 0; for (let x = -s.W + 0.35; x <= s.W - 0.35; x += 0.1) if (row.every((t) => Math.abs(t.x - x) > (t.k === 'wall' ? t.w + 0.36 : 0.8))) free++; assert.ok(free > 2, `level ${level} at ${d}`); }
   for (let d = 0; d < s.end + 6; d += 0.5) assert.ok(s.floor.some((f) => d >= f.a - 0.01 && d <= f.b + 0.01), `floor at ${d}`); } });

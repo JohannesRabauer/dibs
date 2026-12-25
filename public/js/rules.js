@@ -18,13 +18,13 @@ export const price = (id, n) => Math.round((id === 'coins' ? 80 : 60) * 1.32 ** 
 export const speedOf = (L) => 8.6 + 3.4 * (1 - Math.exp(-L / 14));
 /** What a good run is worth at the end of level L. */
 export const goalOf = (L) => L <= 8 ? 190 * 1.4 ** (L - 1) : 190 * 1.4 ** 7 * 1.04 ** Math.min(L - 8, 60);
-const hard = (L) => 1 - Math.exp(-(L - 1) / 12);
+const hard = (L) => 1 - Math.exp(-(L - 1) / 9);
 const round = (n) => n < 20 ? Math.max(1, Math.round(n)) : n < 200 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10;
 
 /** Level = floor pieces (with holes between them) plus things standing on them. */
 function build(s) {
   const L = s.level, H = hard(L), W = s.W, two = s.mode === 'two', things = [], floor = [], add = (k, d, x, o = {}) => { const t = { id: things.length, k, d, x, ...o }; things.push(t); return t; };
-  const pairs = two ? 8 : Math.min(15, 6 + Math.round(L * 0.75)), goal = two ? 420 : goalOf(L), growth = (goal / 20) ** (1 / pairs);
+  const pairs = two ? 10 : Math.min(25, 9 + Math.round(L * 0.85)), goal = two ? 420 : goalOf(L), growth = (goal / 20) ** (1 / pairs);
   let d = 16, ref = 20, solid = -12, last = '';
   const slab = (a, b, x0 = -W, x1 = W) => floor.push({ a, b, x0, x1 });
   const coins = (a, x, n, bend = 0) => { for (let i = 0; i < n; i++) add('coin', a + i * 1.3, Math.max(-W + 0.5, Math.min(W - 0.5, x + Math.sin(i * 0.7) * bend))); };
@@ -58,15 +58,19 @@ function build(s) {
   const blocks = () => {
     const rows = 2 + Math.round(H * 1.4), gap = 7.6;
     for (let i = 0; i < rows; i++) {
-      const at = d + i * gap, side = random(s) < 0.5 ? -1 : 1, kind = pick(s, L === 1 ? ['wall', 'post'] : L === 2 ? ['wall', 'post', 'saw'] : ['wall', 'post', 'saw', 'saw', 'bar', 'hammer']);
+      const at = d + i * gap, side = random(s) < 0.5 ? -1 : 1, kind = pick(s, L === 1 ? ['wall', 'post'] : L === 2 ? ['wall', 'post', 'saw'] : L === 3 ? ['wall', 'post', 'saw', 'saw', 'bar', 'hammer'] : ['wall', 'post', 'saw', 'saw', 'bar', 'bar', 'hammer', 'spikes', 'spikes', 'ball', 'ball']);
       if (kind === 'wall') { add('wall', at, side * W * 0.48, { w: W * 0.5 }); coins(at - 1.3, -side * W * 0.55, 3); }
       if (kind === 'post') { const xs = shuffle(s, [-0.68, 0, 0.68]); add('post', at, xs[0] * W, { r: 0.42 }); add('post', at, xs[1] * W, { r: 0.42 }); coins(at - 1.3, xs[2] * W, 3); }
       if (kind === 'saw') add('saw', at, 0, { r: 0.62, m: slide(W - 0.7, 1.2 + H * 0.9) });
       if (kind === 'bar') add('bar', at, 0, { r: 0.17, len: W * 0.72, sp: (1.1 + H * 0.7) * side, ph: random(s) * 6.28 });
+      if (kind === 'spikes') { const turn = random(s) * 6.28; shuffle(s, [-1, 0, 1]).forEach((l, n) => add('spikes', at, l * W * 0.66, { w: W * 0.32, sp: 2 + H * 0.8, ph: turn + (n ? Math.PI : 0) })); }
+      if (kind === 'ball') { d += 5; const l = shuffle(s, [-1, 0, 1]); for (const x of l.slice(0, H > 0.3 ? 2 : 1)) add('ball', at + 5, x * W * 0.66, { r: 0.62, sp: 4 + H * 3 }); }
       if (kind === 'hammer') add('hammer', at, side * W * 0.45, { r: 0.6, m: slide(W * 0.42, 1.9 + H * 0.8) });
     }
     return rows * gap;
   };
+  /** A captain stands in the way: hard to miss, worth a lot when you are strong enough. */
+  const captain = () => { add('foe', d + 5, (random(s) - 0.5) * W * 0.5, { v: round(ref * (0.8 + 0.25 * random(s) + 0.15 * H)), big: 1, r: 0.72 }); for (const x of [-0.8, 0.8]) coins(d + 2.5, x * W, 4); ref += gain(ref) * 1.5; return 11; };
   const holes = () => {
     const rows = 2 + Math.round(H), len = 4.6 + H * 1.5, gap = 5.6; let at = d, w = W * (1.15 - 0.35 * H), x = 0;
     slab(solid, d);
@@ -79,14 +83,15 @@ function build(s) {
   for (let n = 0; n < pairs; n++) {
     gates(n); d += 11;
     const list = (n === 0 ? ['foes'] : L === 1 ? ['foes', 'blocks'] : ['foes', 'foes', 'blocks', 'holes']).filter((k) => k !== last || L === 1); last = pick(s, list);
+    if (L > 1 && n && n % 5 === 0) d += captain();
     d += (last === 'foes' ? foes() : last === 'blocks' ? blocks() : holes()) + 7;
     if (random(s) < 0.4) { coins(d - 5, (random(s) - 0.5) * W, 5, 0.8); d += 3; }
   }
   s.end = d + 8; slab(solid, s.end + 16); s.things = things; s.floor = floor; s.ref = ref;
-  const beast = L % 3 === 0;
+  const beast = L % 3 ? 0 : L % 6 ? 1 : 2; // every third boss is an animal: mammoth, then dinosaur
   s.boss = { hp: 0, max: 0, state: 'wait', st: 0, zone: null, hits: 0, beast, age: ageOf(ref), x: 0, n: 0 }; s.boss.max = s.boss.hp = round(ref * (HP[0] + HP[1] * H + (two ? 1 : 0)) * (beast ? 1.1 : 1));
 }
-export const HP = [1.75, 0.95];
+export const HP = [1.75, 1.15];
 const gain = (v) => Math.max(2, Math.round(v * 0.1));
 
 export function newRun({ level = 1, mode = 'one', seed, chars = ['guy'], up = {} } = {}) {
@@ -122,10 +127,13 @@ export const beats = (p, f) => p.giant > 0 || p.v * (p.age === 4 ? 1.15 : 1) >= 
 /** Where a moving thing is right now. */
 export const at = (s, t) => t.m ? t.x + Math.sin(s.t * t.m.sp + t.m.ph) * t.m.amp : t.x;
 export const onFloor = (s, d, x) => s.floor.some((f) => d >= f.a - 0.15 && d <= f.b + 0.15 && x >= f.x0 - 0.12 && x <= f.x1 + 0.12);
+/** Spikes come up and go down in turns: above 0.15 they sting. */
+export const spiky = (s, t) => Math.sin(s.t * t.sp + t.ph);
 function touches(s, t, p, x) {
   const dx = p.x - x, dd = s.d - t.d, r = R * (p.giant > 0 ? 1.2 : 1);
   if (t.k === 'wall') { const qx = Math.max(0, Math.abs(dx) - t.w), qd = Math.max(0, Math.abs(dd) - 0.3); return qx * qx + qd * qd < r * r; }
   if (t.k === 'bar') { const a = s.t * t.sp + t.ph, ux = Math.cos(a), ud = Math.sin(a), q = Math.max(-t.len, Math.min(t.len, dx * ux + dd * ud)); return Math.hypot(dx - ux * q, dd - ud * q) < r + t.r; }
+  if (t.k === 'spikes') return spiky(s, t) > 0.15 && Math.abs(dx) < t.w + 0.1 && Math.abs(dd) < 0.6 + r * 0.6;
   return Math.hypot(dx, dd) < r + (t.r ?? 0.4);
 }
 function gate(s, p, g) {
@@ -167,6 +175,7 @@ export function step(s, input) {
 }
 function run(s) {
   for (const t of s.things) {
+    if (t.k === 'ball' && t.d < s.d + 27 && t.d > s.d - 9) { t.d -= t.sp * STEP; t.go = 1; }
     if (t.gone || t.d > s.d + 2.5 || t.d < s.d - 3) continue;
     const x = at(s, t);
     if (t.k === 'coin') {
@@ -178,10 +187,10 @@ function run(s) {
     } else for (const p of s.players) {
       if (t.gone || p.fall || p.y > 1.2 || !touches(s, t, p, x)) continue;
       if (t.k === 'foe') {
-        if (beats(p, t)) { t.gone = 1; t.fell = s.t; t.x = x; t.m = null; t.dir = Math.sign(x - p.x) || 1; p.swing = 0; s.beaten++; const n = gain(t.v) * (p.age === 0 ? 2 : 1); p.coins += p.purse; say(s, 'beat', p, { n, d: t.d, tx: x, id: t.id }); setValue(s, p, p.v + n); }
-        else if (p.safe <= 0) { t.swing = s.t; hurt(s, p, 0.14, 4 + Math.min(t.v, p.v * 3) * 0.1, 'foe'); p.vx = (Math.sign(p.x - x) || 1) * 5; }
+        if (beats(p, t)) { t.gone = 1; t.fell = s.t; t.x = x; t.m = null; t.dir = Math.sign(x - p.x) || 1; p.swing = 0; s.beaten++; const n = gain(t.v) * (p.age === 0 ? 2 : 1) * (t.big ? 2 : 1); p.coins += p.purse * (t.big ? 5 : 1); say(s, 'beat', p, { n, d: t.d, tx: x, id: t.id }); setValue(s, p, p.v + n); }
+        else if (p.safe <= 0) { t.swing = s.t; hurt(s, p, 0.14 + 0.05 * hard(s.level), 4 + Math.min(t.v, p.v * 3) * 0.1, 'foe'); p.vx = (Math.sign(p.x - x) || 1) * 5; }
       } else if (t.k === 'wall' && (p.age === 5 || p.giant > 0)) { t.gone = 1; t.fell = s.t; p.swing = 0; say(s, 'smash', p, { d: t.d, tx: x, w: t.w }); }
-      else if (p.safe <= 0) { hurt(s, p, 0.17, 4, t.k); }
+      else if (p.safe <= 0) { hurt(s, p, 0.17 + 0.06 * hard(s.level), 4, t.k); }
     }
   }
 }
