@@ -1,22 +1,8 @@
-// node tools/sim.js plan=thinker,people n=40 skill=0.8 night=0 log=1
-import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { fileURLToPath } from 'node:url';
-import { makeBot, playNight, PLANS } from './bots.js';
-import * as R from '../public/js/rules.js';
-if (isMainThread) {
-  const o = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=')));
-  const plans = o.plan ? o.plan.split(',') : PLANS, n = Number(o.n) || 30; const jobs = plans.map((p) => ({ p, ...o, n }));
-  const out = []; const run = async () => { while (jobs.length) { const j = jobs.shift(); out.push(await new Promise((r, f) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: j }); w.on('message', r); w.on('error', f); })); } };
-  await Promise.all(Array.from({ length: 6 }, run));
-  for (const x of out.sort((a, b) => plans.indexOf(a.p) - plans.indexOf(b.p))) { console.log(`${x.p.padEnd(9)} win ${String(Math.round(x.win * 100)).padStart(3)}%  fights won, mean ${x.mean.toFixed(1)}  score ${x.score}  min ${x.min.toFixed(1)}  reach ${x.reach.join(' ')}`); for (const l of x.lines) console.log('   ', l); }
-} else {
-  const { p, n, skill = 0.8, night = 0, starter = 'cork', log } = workerData, reach = [0, 0, 0, 0, 0, 0, 0], sc = [], agg = {}; let win = 0, min = 0, sum = 0;
-  for (let i = 0; i < n; i++) {
-    let dead; const s = playNight({ seed: `sim${i}`, night: Number(night), starter }, makeBot({ plan: p, skill: Number(skill), seed: i + 1 }), p, { log: (q) => { const a = agg[q.k] ||= { n: [], o: [], might: [], loot: [], fell: [], t: [], op: [], le: [], ft: [], hit: [] }; a.n.push(q.crews[0].n); a.o.push(q.last.odds); a.might.push(R.might(q.crews[0])); a.loot.push(q.last.people); a.fell.push(q.last.fell); a.t.push(q.t); a.ft.push(q.last.time); a.hit.push(q.last.hit); a.op.push(q.street.opened || 0); a.le.push(q.street.left || 0); } });
-    if (s.won) win++; sum += s.stats.beaten; min += s.t / 60; sc.push(s.score); reach[s.stats.beaten]++; dead = s;
-    if (log === '2') agg['x' + i] = `${dead.k} ${dead.phase} n=${dead.crews[0].n} odds=${dead.dealer?.odds} d=${dead.dealer?.n}/${dead.dealer?.max} ${dead.streets.at(-1)} dist ${Math.round(dead.street.dist)}/${Math.round(dead.street.len)} ${JSON.stringify(dead.dealer?.weapons || dead.cart.weapons)}`;
-  }
-  const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
-  const lines = log ? Object.entries(agg).map(([k, a]) => typeof a === 'string' ? a : `street ${+k + 1}: ${a.n.length} people ${med(a.n)} might ${med(a.might).toFixed(1)} odds ${med(a.o).toFixed(2)} loot ${med(a.loot)} fell ${med(a.fell)} hit ${med(a.hit)} fight ${med(a.ft).toFixed(0)}s  open ${med(a.op)} left ${med(a.le)} at ${(med(a.t) / 60).toFixed(1)}`) : [];
-  parentPort.postMessage({ p, win: win / n, mean: sum / n, score: med(sc), min: min / n, reach, lines });
-}
+// npm run sim: how often each way of playing wins, level by level.
+import { bot, play, career } from './bots.js';
+const N = 40, row = (name, o, up = () => ({})) => console.log(name.padEnd(10), [1, 2, 3, 5, 8, 12, 20, 40].map((level) => { let won = 0, t = 0, v = 0; for (let i = 0; i < N; i++) { const s = play({ level, seed: `s${i}`, up: up(level) }, [bot(o)]); won += s.phase === 'won'; t += s.t; v += s.players[0].v / s.ref; } return `L${level} ${Math.round(100 * won / N)}% ${Math.round(t / N)}s v${(v / N).toFixed(1)}`; }).join(' | '));
+const earned = (L) => ({ start: Math.min(20, L >> 1), tough: Math.min(10, L >> 1), hit: Math.min(15, L >> 1), coins: Math.min(10, L >> 1) });
+const ALL = { good: () => row('good', { skill: 0.95 }), goodup: () => row('good+up', { skill: 0.95 }, earned), okay: () => row('okay+up', { skill: 0.6 }, earned), begin: () => row('begin+up', { skill: 0.25 }, earned) };
+for (const plan of ['gates', 'coins', 'fight', 'still']) ALL[plan] = () => row(plan, { skill: 0.9, plan }, earned);
+for (const k of [0.9, 0.6, 0.3]) ALL[`career${k}`] = () => console.log('career', k, JSON.stringify(career('c', k, 20, 50)));
+const pickOnly = process.argv.slice(2); for (const k of Object.keys(ALL)) if (!pickOnly.length || pickOnly.includes(k)) ALL[k]();

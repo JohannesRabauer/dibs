@@ -1,9 +1,9 @@
 {
-  "name": "dibs",
+  "name": "run-guy",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A crowd runner in which everything you leave behind is used against you.",
+  "description": "A 3D runner in which you evolve from the Stone Age to the future.",
   "scripts": {
     "test": "node --test",
     "start": "node tools/serve.js",

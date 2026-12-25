@@ -1,5 +1,7 @@
 # Dibs: brief
 
+> **Out of date:** the game was changed into Run Guy, a 3D evolution runner. See README.md. This brief describes the earlier game, Dibs.
+
 A crowd runner for the browser, for one or two players, in German and English.
 
 ## The reference

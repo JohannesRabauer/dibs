@@ -4,11 +4,11 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { makeBot } from './bots.js';
+import { bot as makeBot } from './bots.js';
 export async function open(o = {}) {
-  const [W, H] = (o.size || '1440x900').split('x').map(Number), touch = o.input === 'touch', out = o.out || join(tmpdir(), 'dibs'); mkdirSync(out, { recursive: true });
+  const [W, H] = (o.size || '1440x900').split('x').map(Number), touch = o.input === 'touch', out = o.out || join(tmpdir(), 'runguy'); mkdirSync(out, { recursive: true });
   const exe = o.chrome || process.env.CHROME || ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find(existsSync);
-  const chrome = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'dibs-'))}`, '--no-first-run', '--mute-audio', ...(o.gpu ? ['--enable-gpu', '--use-angle=d3d11'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const chrome = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'runguy-'))}`, '--no-first-run', '--mute-audio', ...(o.gpu ? ['--enable-gpu', '--use-angle=d3d11'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   process.on('exit', () => chrome.kill());
   const ws = await new Promise((res) => { let s = ''; chrome.stderr.on('data', (d) => { s += d; const m = s.match(/ws:\/\/\S+/); if (m) res(m[0]); }); });
   const pages = await (await fetch(ws.replace(/^ws/, 'http').replace(/\/devtools.*/, '/json'))).json();
@@ -31,37 +31,31 @@ export async function open(o = {}) {
   const press = async (sel, n = 0) => { const p = await js(`(()=>{const e=document.querySelectorAll(${JSON.stringify(sel)})[${n}];if(!e)return null;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]})()`); if (!p) throw new Error('nothing to press: ' + sel); await click(...p); await sleep(200); };
   const key = async (k, code = k, vk = 0) => { await cmd('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk }); await cmd('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk }); };
   /** Anything cut off, too small or sticking out? */
-  const fits = () => js(`(()=>{const bad=[];const p=[...document.querySelectorAll('.gs-dialog .gs-card,#panel .gs-card')].at(-1);document.querySelectorAll('button,#hud *,.gs-hint').forEach(b=>{const r=b.getBoundingClientRect(),v=getComputedStyle(b);if(!r.width||v.visibility==='hidden'||v.opacity==='0'||b.tagName==='CANVAS'||b.closest('svg'))return;if(b.scrollWidth>b.clientWidth+1&&v.display!=='inline'||r.right>innerWidth+1||r.left<-1||!(p&&p.contains(b))&&(r.top<-1||r.bottom>innerHeight+1)||(b.tagName==='BUTTON'&&(r.height<41.5||r.width<41.5)))bad.push((b.id||b.className)+' '+b.textContent.slice(0,24)+' '+Math.round(r.width)+'x'+Math.round(r.height)+' @'+Math.round(r.x)+','+Math.round(r.y));});return{side:Math.max(document.documentElement.scrollWidth-innerWidth,p?p.scrollWidth-p.clientWidth:0),scroll:p?p.scrollHeight-p.clientHeight:0,bad:bad.slice(0,12)}})()`);
+  const fits = () => js(`(()=>{const bad=[];const p=[...document.querySelectorAll('.gs-dialog .gs-card,#panel .card')].at(-1);document.querySelectorAll('button,#hud *,#hint').forEach(b=>{const r=b.getBoundingClientRect(),v=getComputedStyle(b);if(!r.width||v.visibility==='hidden'||v.opacity==='0'||b.tagName==='CANVAS'||b.closest('svg'))return;if(b.scrollWidth>b.clientWidth+1&&v.display!=='inline'||r.right>innerWidth+1||r.left<-1||!(p&&p.contains(b))&&(r.top<-1||r.bottom>innerHeight+1)||(b.tagName==='BUTTON'&&(r.height<41.5||r.width<41.5)))bad.push((b.id||b.className)+' '+b.textContent.slice(0,24)+' '+Math.round(r.width)+'x'+Math.round(r.height)+' @'+Math.round(r.x)+','+Math.round(r.y));});return{side:Math.max(document.documentElement.scrollWidth-innerWidth,p?p.scrollWidth-p.clientWidth:0),scroll:p?p.scrollHeight-p.clientHeight:0,bad:bad.slice(0,12)}})()`);
   const state = () => js(`JSON.stringify(dibs.s)`).then((t) => JSON.parse(t));
-  const lanePos = (l) => js(`[dibs.stage.cx+${l}*dibs.stage.lane, innerHeight*0.6]`);
-  let held = 0;
-  const steer = async (act) => {
-    if (o.input === 'keys') { const cur = await js('dibs.s.crews[0].lane'); if (act.lane < cur) await key('ArrowLeft', 'ArrowLeft', 37); if (act.lane > cur) await key('ArrowRight', 'ArrowRight', 39); if (act.dibs) await key(' ', 'Space', 32); return; }
-    const [x, y] = await lanePos(act.lane);
-    if (touch) { // a relative drag, like a thumb: down, across, up
-      const cur = await js('dibs.s.crews[0].lane'), px = await js('Math.min(56, dibs.stage.lane * 0.5)'), x0 = W / 2, d = act.lane - cur;
-      if (d) { await cmd('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y, id: 1 }] }); await cmd('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + d * px * 1.15, y, id: 1 }] }); await cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
-      if (act.dibs) await click(x0, y); return;
+  /** Hold what the bot wants, through real keys, mouse or fingers. */
+  const held = {}; const steer = async (list) => {
+    for (const [i, v] of list.entries()) {
+      const want = Math.abs(v) < 0.25 ? 0 : Math.sign(v); if ((held[i] ?? 0) === want) continue; const two = list.length > 1, set = two && !i ? ['KeyA', 'KeyD'] : ['ArrowLeft', 'ArrowRight'];
+      if (o.input === 'keys') { if (held[i]) await cmd('Input.dispatchKeyEvent', { type: 'keyUp', code: set[held[i] < 0 ? 0 : 1], key: 'x' }); if (want) await cmd('Input.dispatchKeyEvent', { type: 'keyDown', code: set[want < 0 ? 0 : 1], key: 'x' }); held[i] = want; }
+      else { held[i] = want; const points = list.map((_, k) => ({ x: Math.round(W * (two ? k * 0.5 + (held[k] < 0 ? 0.12 : 0.38) : held[k] < 0 ? 0.25 : 0.75)), y: Math.round(H * 0.7), id: k + 1 })).filter((_, k) => held[k]);
+        if (touch) { await cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); if (points.length) await cmd('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points }); }
+        else { await cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 9, y: H - 9, button: 'left', clickCount: 1 }); if (points[0]) await cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x: points[0].x, y: points[0].y, button: 'left', clickCount: 1 }); } }
     }
-    await cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none' }); if (act.dibs) await click(x, y); held++;
   };
   return { cmd, js, sleep, shot, click, press, key, fits, state, steer, errors, o, close: () => { sock.close(); chrome.kill(); } };
 }
 const isMain = process.argv[1]?.replaceAll('\\', '/').endsWith('tools/browser.js');
 if (isMain) {
-  const o = Object.fromEntries(process.argv.slice(2).map((a) => a.split(/=(.*)/s))), b = await open(o), bot = makeBot({ plan: o.plan || 'thinker', skill: Number(o.skill) || 0.8 });
-  if (o.pre) await b.js(o.pre);
-  if (o.start) await b.press(o.start);
-  const t0 = Date.now(), shots = (o.shots || '').split(',').filter(Boolean).map(Number), max = Number(o.max) || 30; let prev = '';
+  const o = Object.fromEntries(process.argv.slice(2).map((a) => a.split(/=(.*)/s))), b = await open(o), two = o.mode === 'two', bots = [0, 1].map((i) => makeBot({ skill: Number(o.skill ?? 0.9) - i * 0.2 }));
+  if (o.pre) await b.js(o.pre); if (two) { await b.press('[data-a=two]'); await b.sleep(300); await b.shot('menu'); } await b.press('[data-first]'); await b.sleep(200);
+  const t0 = Date.now(), shots = (o.shots || '').split(',').filter(Boolean).map(Number), max = Number(o.max) || 60, log = []; let runs = Number(o.runs) || 1, prev = '', worst = 0;
   while ((Date.now() - t0) / 1000 < max) {
-    const s = await b.state(), now = (Date.now() - t0) / 1000; if (!s) break;
-    if (o.each && s.phase !== prev) { await b.sleep(o.each === '1' ? 500 : Number(o.each)); await b.shot(`${s.k + 1}-${s.phase}`); prev = s.phase; }
+    const s = await b.state(), now = (Date.now() - t0) / 1000; if (!s) break; worst = Math.max(worst, await b.js('dibs.ms||0'));
+    const ph = s.phase === 'boss' ? s.boss.state : s.phase; if (o.each && ph !== prev) { prev = ph; await b.sleep(ph === 'smash' ? 100 : 300); await b.shot(`${ph}-${Math.round(now)}`); }
     while (shots.length && now >= shots[0]) await b.shot(shots.shift());
-    if (s.phase === 'over' || s.phase === 'end') { if (!o.on) break; }
-    if (s.phase === 'choose' && await b.js(`!!document.querySelector('#panel .pick')`)) { await b.press('#panel .pick', 0); await b.sleep(300); continue; }
-    const paused = await b.js('!!dibs.paused'); if (paused) { await b.sleep(200); continue; }
-    for (let i = 0; i < 6; i++) { const a = bot(s); if (i === 5 || a.dibs) { await b.steer(a); break; } }
-    await b.sleep(30);
+    if (await b.js('dibs.screen') === 'over') { log.push(`L${s.level} ${s.phase} v${s.players.map((p) => p.v)} ${Math.round(s.t)}s`); await b.shot(`over${log.length}`); if (--runs <= 0) break; await b.steer(s.players.map(() => 0)); await b.sleep(100); await b.press('[data-first]'); await b.sleep(300); continue; }
+    await b.steer(s.players.map((p, i) => bots[i](s, p)));
   }
-  await b.shot('last'); const s = await b.state(); console.log(JSON.stringify({ phase: s.phase, k: s.k, n: s.crews[0].n, score: s.score, t: s.t, errors: b.errors, fps: await b.js('dibs.fps||0') })); b.close(); process.exit(0);
+  await b.shot('last'); console.log(o.name ?? '', JSON.stringify({ log, ms: worst, q: await b.js('dibs.q'), fits: await b.fits(), errors: b.errors })); b.close(); process.exit(0);
 }
