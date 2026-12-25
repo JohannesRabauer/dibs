@@ -6,14 +6,14 @@ import * as F from './figures.js';
 const rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k);
 const BLUE = '#2f8dff', RED = '#ff3b4e', GOLD = '#ffb726', BLOOD = ['#e3122c', '#ff2f45', '#b80d24'];
 export const MARKS = ['#ff4d5e', '#2f8dff'];
-const DARK = '#2b3452', PALE = '#f7fafd', STEELC = '#c3cfde', FLAG = '#ff4d3d';
+const SHOT = { 4: '#4a5166', 6: '#ffc21f', 7: '#25e6ff' }, DARK = '#2b3452', PALE = '#f7fafd', STEELC = '#c3cfde', FLAG = '#ff4d3d';
 const label = (n) => n >= 1e5 ? `${Math.round(n / 1000)}k` : String(n);
 
 export function scene(canvas) {
   const E = engine(canvas); if (!E) return null;
-  let bits = [], spots = [], pops = [], rings = [], puffs = [], cam = null, poses = {}, shake = 0, now = 0, prev = null;
+  let bits = [], spots = [], pops = [], rings = [], puffs = [], zaps = [], cam = null, poses = {}, shake = 0, now = 0, prev = null;
   const self = { E, blood: true, calm: false, still: false,
-    reset() { bits = []; spots = []; pops = []; rings = []; puffs = []; cam = null; poses = {}; shake = 0; prev = null; },
+    reset() { bits = []; spots = []; pops = []; rings = []; puffs = []; zaps = []; cam = null; poses = {}; shake = 0; prev = null; },
     /** Remember positions before a step, so pictures between two steps are smooth. */
     before(s) { prev = { d: s.d, x: s.players.map((p) => p.x), y: s.players.map((p) => p.y) }; },
     react(s, e) {
@@ -21,6 +21,9 @@ export function scene(canvas) {
       const splash = (x, y, d, n, pow = 1) => { if (!self.blood) { burst(x, y, d, n >> 1, ['#ffffff', '#ffe07a'], pow); return; } burst(x, y, d, n, BLOOD, pow, 1); spots.push({ x: x + rnd(-0.3, 0.3), d: d + rnd(0, 0.8), r: rnd(0.3, 0.5) * (0.8 + pow * 0.3), t: now, parts: Array.from({ length: 9 }, (_, i) => { const a = i / 9 * TAU + rnd(-0.3, 0.3), l = rnd(0.45, 1.15); return [Math.cos(a) * l, Math.sin(a) * l, rnd(0.05, 0.17), i % 3 ? 0 : 1]; }) }); if (spots.length > 40) spots.shift(); };
       if (e.k === 'beat') { splash(x, 1.1, d, 16, 1.1); pops.push({ s: `+${e.n}`, x: x + (x >= p.x ? 0.6 : -0.6), y: 1.7, d, t: now, c: '#7dffb0', z: 0.5 }); shake = Math.max(shake, 0.12); }
       if (e.k === 'hurt') { splash(p.x, 1.1, s.d, 14); pops.push({ s: `-${e.n}`, x: p.x, y: 2.5, d: s.d, t: now, c: '#ff5a68', z: 0.75, own: 1 }); shake = 0.35; }
+      if (e.k === 'shoot') { const sd = -0.6; if (e.age === 4) puff(p.x + sd, 1.25, s.d + 1.2, 0.3); if (e.age === 4) burst(p.x + sd, 1.3, s.d + 0.9, 4, ['#ffb020', '#fff3b0'], 0.5); }
+      if (e.k === 'ping') burst(x, 1.2, d - 0.3, 4, e.wall ? ['#c98d4f', '#ffffff'] : self.blood ? [BLOOD[1], '#ffe07a'] : ['#ffffff', '#ffe07a'], 0.6);
+      if (e.k === 'strike' && R.GUNS[p.age]) for (let i = 0; i < (p.age === 4 ? 1 : 3); i++) zaps.push({ x: p.x + (p.age === 6 ? 0.6 : -0.6), to: s.boss.x + rnd(-0.4, 0.4), y: 2 + rnd(-0.3, 0.5), t: now + i * 0.06, age: p.age });
       if (e.k === 'strike') { const b = s.boss, big = b.beast ? 1.9 : 2; splash(b.x + rnd(-0.6, 0.6), big + rnd(-0.5, 0.8), s.d + 5.2, 12, 1.2); pops.push({ s: String(e.n), x: b.x + rnd(-1.2, 1.2), y: 2.3 + rnd(0, 0.6), d: s.d + 4.4, t: now, c: s.players.length > 1 ? ['#ffb3bc', '#a9d2ff'][e.p] : '#ffe07a', z: 0.85 }); shake = Math.max(shake, 0.18); }
       if (e.k === 'smash' && e.w) { burst(x, 0.8, d, 26, ['#a5672f', '#c98d4f', '#ffffff', FLAG], 1.3); for (let i = 0; i < 4; i++) puff(x + rnd(-1, 1), 0.5, d, 0.5); }
       if (e.k === 'smash' && e.zone) { shake = 0.4; const [a, b] = zoneRange(e.zone, s.W)[0]; for (const [q, w] of zoneRange(e.zone, s.W)) for (let i = 0; i < 8; i++) burst(rnd(q, w), 0.1, s.d + rnd(-0.8, 2), 2, ['#ffffff', '#dfe8f2'], 0.9); void a; void b; }
@@ -58,7 +61,7 @@ export function scene(canvas) {
       let pose = fight ? F.stand(t + i, p.age) : F.run(p.age, D * 1.32 + i * 2); if (fight && Math.abs(p.vx) > 1) pose = F.run(p.age, t * 13, 0.7);
       if (s.phase === 'lost' && p.v <= 0) pose = F.down(s.pt / 0.6, 0); else if (s.phase === 'won') pose = s.players.length < 2 || R.winner(s) === i ? F.cheer(t) : F.stand(t, p.age); else if (p.fall > 0) pose = F.tumble(0.55 - p.fall);
       pose = s.phase === 'lost' || p.fall > 0 ? pose : smooth(`p${i}`, pose, dt, fight ? 12 : 26);
-      if (s.phase !== 'won' && s.phase !== 'lost') { if (p.swing < 0.36) pose = F.swing(pose, p.swing / 0.36); if (p.hurt < 0.45) pose = F.flinch(pose, p.hurt / 0.45, p.vx > 0 ? -1 : 1); }
+      if (s.phase !== 'won' && s.phase !== 'lost') { if (p.swing < 0.36) pose = F.swing(pose, p.swing / 0.36); if (p.shoot < 0.42 && R.GUNS[p.age]) pose = F.aim(pose, p.shoot / 0.42, p.age); if (p.hurt < 0.45) pose = F.flinch(pose, p.hurt / 0.45, p.vx > 0 ? -1 : 1); }
       const turn = s.phase === 'won' ? Math.PI * ease(clamp(s.pt * 1.5, 0, 1)) : p.evo < 0.55 ? ease(p.evo / 0.55) * TAU : -clamp(p.vx, -7, 7) * 0.075; let m = M.turn(M.at(x, py[i], 0, big * pop), 0, turn, -clamp(p.vx, -7, 7) * 0.022); m = M.scale(m, 1);
       const blink = p.safe > 0 && p.hurt > 0.3 && p.hurt < 1.1 && Math.floor(t * 14) % 2, flash = p.hurt < 0.12 ? 0.8 : p.evo < 0.4 ? (1 - p.evo / 0.4) * 0.8 : 0;
       if (!blink) F.figure(E, m, pose, p.age, F.BODIES[p.char], { flash, face: s.phase === 'won', blink: blinkOf(i) });
@@ -68,8 +71,12 @@ export function scene(canvas) {
       if (s.players.length > 1) { E.put(RING, M.at(x, 0.05, 0), 0.62, 0.05, 0.62, 0.05, MARKS[i], { glow: 0.8 }); }
       if (s.phase !== 'lost') E.text(label(p.v), x, 2.3 * big * pop + py[i] + (i && Math.abs(px[0] - px[1]) < 1.35 ? 0.5 : 0), 0.1, 0.5 * (p.evo < 0.4 ? 1.25 : 1), s.players.length > 1 ? ['#ffb3bc', '#a9d2ff'][i] : '#ffffff');
     });
+    for (const b of s.shots) shot(b.age, b.x + (b.age === 6 ? 0.6 : -0.6) * clamp((b.to - b.d) / 8 - 1, 0, 1), 1.25, Z(b.d));
+    s.players.forEach((p, i) => { if (p.shoot < 0.09 && R.GUNS[p.age] && !p.fall) { const x = px[i] + (p.age === 6 ? 0.58 : -0.58), k = 1 - p.shoot / 0.09, c = p.age === 4 ? '#ffb020' : SHOT[p.age], m = M.turn(M.at(x, 1.3 + py[i], -1.05), 0, 0, t * 40); star(m, 0.18 + 0.26 * k, c, { glow: 1 }); E.put(BOX, m, 0.1, 0.1, 0.1, 0.1, '#ffffff', { glow: 1 }); E.put(CYL, M.turn(M.at(x, 1.3 + py[i], -1), 1.571), 0.7, 0.004, 0.7, 0.001, c, { alpha: 0.7 * k, pat: HALO }); } }); for (const o of zaps) { const k = (now - o.t) / 0.14; if (k > 0 && k < 1) shot(o.age, o.x + (o.to - o.x) * k, 1.25 + (o.y - 1.25) * k, -0.8 - 4.4 * k); } zaps = zaps.filter((o) => now - o.t < 0.14);
     effects(dt, Z, px); camera(s, dt, px, fight);
   }
+  /** A pistol ball with a trail of smoke, or a bolt of light. */
+  function shot(age, x, y, z) { const c = SHOT[age]; if (age === 4) { E.put(BOX, M.at(x, y, z), 0.14, 0.14, 0.14, 0.14, c, { gloss: 0.9 }); E.tube([x, y, z + 0.1], [x, y, z + 0.6], [x, y, z + 1.3], 0.08, 0.06, 0.01, '#ffffff', { alpha: 0.45, glow: 0.6 }); } else { E.tube([x, y, z - 0.45], [x, y, z], [x, y, z + 0.6], 0.03, 0.075, 0.03, '#ffffff', { glow: 1 }); E.tube([x, y, z - 0.6], [x, y, z], [x, y, z + 1.0], 0.05, 0.17, 0.03, c, { glow: 1, alpha: 0.55 }); glowOn(x, 0.03, z, 0.45, c, 0.6); } }
   function floor(s, D, Z) {
     for (const f of s.floor) { if (f.b < D - 10 || f.a > D + 66) continue; const x = (f.x0 + f.x1) / 2, w = (f.x1 - f.x0) / 2; let a = f.a; while (a < f.b - 0.01) { const e = Math.min(f.b, (Math.floor(a / 5 + 0.001) + 1) * 5), m = Z((a + e) / 2); if (a < D + 66 && e > D - 10) { const odd = Math.floor(a / 5 + 0.001) & 1, l = (e - a) / 2 - 0.012; E.put(BOX, M.at(x, -0.2, m), w, 0.2, l, 0.05, odd ? '#e9eff6' : '#fcfdff', { gloss: 0.25, pat: TILE }); E.put(BOX + 1, M.at(x, -0.5, m), w * 0.86, 0.14, l, 0.06, '#8fb4d6', { gloss: 0.1 }); for (const q of [f.x0, f.x1]) E.put(BOX + 1, M.at(q, -0.02, m), 0.06, 0.09, l, 0.05, odd ? PALE : '#4a9cf0', { gloss: 0.6 }); } a = e; } }
     const z = Z(s.end); if (z > -62) {
@@ -113,10 +120,10 @@ export function scene(canvas) {
     if (!o.gone) { const s = gift ? o.op[0].toUpperCase() : `${o.op}${o.n}`; E.text(s, x, h * 1.08, z + 0.14, gift ? 1.15 + Math.sin(t * 4) * 0.05 : Math.min(0.95, w * 1.95 / (s.length * 0.72)), '#ffffff'); }
   }
   function foe(s, o, x, z, t, far) {
-    const age = R.ageOf(o.v), body = F.BODIES[`foe${o.id % 3}`], size = (1 + Math.min(0.2, age * 0.025)) * (o.big ? 1.5 : 1) * (z > 2 && !o.gone ? clamp((3.6 - z) / 1.6, 0, 1) : 1); if (size < 0.02) return;
+    const age = R.ageOf(o.v0 ?? o.v), body = F.BODIES[`foe${o.id % 3}`], size = (1 + Math.min(0.2, age * 0.025)) * (o.big ? 1.5 : 1) * (z > 2 && !o.gone ? clamp((3.6 - z) / 1.6, 0, 1) : 1); if (size < 0.02) return;
     if (o.gone) { const k = (t - o.fell) / 0.62, u = Math.min(1, k), sl = u * (2 - u) * (o.big ? 6.5 : 4); F.figure(E, M.turn(M.at(clamp(x + (o.dir ?? 1) * sl * 0.2, -s.W + 0.5, s.W - 0.5), Math.sin(u * Math.PI) * 0.7, z - sl, size), 0, Math.PI + (o.id % 7 - 3) * 0.35), F.down(k, o.id), age, body, { rival: 1, far: far || k > 3, boss: o.big && k < 0.3 }); return; }
     const p = nearest(s, x), can = R.beats(p, o); let pose = o.m ? F.run(age, t * 9 + o.id, 0.7) : F.stand(t + o.id, age); if (o.swing !== undefined && t - o.swing < 0.4) pose = F.swing(pose, (t - o.swing) / 0.4);
-    F.figure(E, M.turn(M.at(x, 0, z, size), 0, Math.PI + (o.m ? Math.cos(t * o.m.sp + o.m.ph) * Math.sign(o.m.sp) * 0.6 : 0)), pose, age, body, { rival: 1, far, blink: blinkOf(o.id * 0.23), boss: o.big }); glowOn(x, 0.02, z, 0.62 * size, can ? '#1fd07a' : '#ff3048', 0.5); if (z < 0.6) E.text(label(o.v) + (can ? '' : '!'), x, 2.35 * size + (o.big ? 0.35 : 0), z, o.big ? 0.8 : 0.56, can ? '#8dffb8' : '#ff6a76');
+    F.figure(E, M.turn(M.at(x, 0, z, size), 0, Math.PI + (o.m ? Math.cos(t * o.m.sp + o.m.ph) * Math.sign(o.m.sp) * 0.6 : 0)), pose, age, body, { rival: 1, far, blink: blinkOf(o.id * 0.23), boss: o.big, flash: t - (o.hit ?? -1) < 0.08 ? 0.35 : 0 }); glowOn(x, 0.02, z, 0.62 * size, can ? '#1fd07a' : '#ff3048', 0.5); if (z < 0.6) E.text(label(o.v) + (can ? '' : '!'), x, 2.35 * size + (o.big ? 0.35 : 0), z, o.big ? 0.8 : 0.56, can ? '#8dffb8' : '#ff6a76');
   }
   const nearest = (s, x) => s.players.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a);
   function theBoss(s, dt, Z) {
