@@ -7,7 +7,7 @@ A 3D runner for phone and browser. You start in the Stone Age, and every gate yo
 <img src="docs/screenshots/phone.webp" width="200" alt="Running on a phone"> <img src="docs/screenshots/boss.webp" width="200" alt="Boss fight on a phone">
 
 - **Your number is everything.** Gates raise or lower it. Rivals with a lower number fall over, higher ones hit you.
-- **Eight ages, eight abilities.** The Roman shield takes a hit, the steam engineer runs through walls, the future hovers over gaps.
+- **Eight ages, eight abilities.** The Roman shield takes a hit, the steam engineer runs through walls, the pirate, today and the future shoot rivals down.
 - **A boss ends every level.** Leave the red area, then you strike by yourself. After four rounds he gets angry. Every third one is a mammoth or a dinosaur.
 - **Endless levels** built at random, longer, faster and harder each time: about a minute for the first, over two for level 20. Later ones bring rolling boulders, spikes that come and go, and crowned captains. Coins buy upgrades and seven characters.
 - **Two players** on one device: same track, one gate for one player, shoulder to shoulder. Best of three.

@@ -9,6 +9,7 @@ Played in real Chrome through real key, mouse and touch events, steered by a bot
 | Duel: one player ended with 171, the other with 5. | Whoever is behind gets more out of gates. Duels now end like 360 to 280. |
 | Two numbers on top of each other in the duel, old "+4" flying into the camera. | Second number moves up, pops stay behind the runner. |
 | Too easy, levels too short (first player). | Longer levels, a steeper curve after level 3, boulders, spikes, captains. |
+| Weapons hung upside down in the fist, and nobody could shoot (first player). | Grips turned round. Pistol, blaster and plasma gun for three ages. |
 | Beaten captains fell towards the camera and hid the track. | They fly forward, away from it. |
 | Age card covered the feet in landscape, white buttons vanished on white cards. | Moved, tinted. |
 
@@ -16,12 +17,12 @@ Played in real Chrome through real key, mouse and touch events, steered by a bot
 
 | Player | Level 1 | 5 | 12 | 20 | 40 |
 | --- | --- | --- | --- | --- | --- |
-| Good | 100 % | 100 % | 90 % | 83 % | 85 % |
-| Average | 100 % | 83 % | 50 % | 28 % | 33 % |
-| Beginner | 98 % | 45 % | 5 % | 0 % | 0 % |
-| Only gates | 50 % | 18 % | 0 % | 0 % | 8 % |
-| Only coins | 33 % | 8 % | 0 % | 0 % | 0 % |
-| Never dodges on the track | 85 % | 18 % | 0 % | 5 % | 8 % |
+| Good | 100 % | 100 % | 90 % | 78 % | 90 % |
+| Average | 100 % | 80 % | 48 % | 40 % | 55 % |
+| Beginner | 98 % | 33 % | 8 % | 0 % | 0 % |
+| Only gates | 48 % | 23 % | 0 % | 0 % | 8 % |
+| Only coins | 38 % | 13 % | 0 % | 0 % | 0 % |
+| Never dodges on the track | 83 % | 13 % | 3 % | 8 % | 3 % |
 
 A good run takes 55 seconds in level 1, 80 in level 5, 116 in level 12 and 137 in level 20.
 

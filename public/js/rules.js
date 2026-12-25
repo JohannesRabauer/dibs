@@ -7,6 +7,8 @@ export const AGES = [
   { id: 'stone', from: 0 }, { id: 'egypt', from: 45 }, { id: 'rome', from: 90 }, { id: 'knight', from: 170 },
   { id: 'pirate', from: 310 }, { id: 'steam', from: 560 }, { id: 'modern', from: 1000 }, { id: 'future', from: 1800 },
 ];
+/** Ages with a gun: seconds between shots, share of the own number each shot takes off a rival. */
+export const GUNS = { 4: { every: 0.9, part: 0.2 }, 6: { every: 0.24, part: 0.06 }, 7: { every: 0.3, part: 0.07 } }, RANGE = 15;
 export const ageOf = (v) => { let a = 0; while (a < 7 && v >= AGES[a + 1].from) a++; return a; };
 export const CHARS = [
   { id: 'guy', cost: 0, level: 1 }, { id: 'runa', cost: 250, level: 2, coins: 1.2 }, { id: 'grandpa', cost: 600, level: 4, start: 8 }, { id: 'gorilla', cost: 1200, level: 7, tough: 0.88 },
@@ -45,7 +47,7 @@ function build(s) {
     if (a.op === '+') ref += Math.max(a.n, b.op === '×' ? ref * (b.n - 1) : 0) * 0.92; else ref *= 0.9;
   };
   const foes = () => {
-    const rows = L < 3 ? 2 : 3, weak = () => round(ref * (0.4 + 0.3 * random(s) + 0.2 * H)), strong = () => round(ref * (1.25 + 0.5 * random(s)));
+    const rows = L < 3 ? 2 : 3, weak = () => round(ref * (0.4 + 0.3 * random(s) + 0.2 * H)), strong = () => round(ref * (1.25 + 0.5 * random(s) + 0.2 * H));
     for (let i = 0; i < rows; i++) {
       const at = d + i * (6.5 + H), xs = shuffle(s, [-0.64, 0, 0.64]).map((x) => x * W), move = L > 1 && random(s) < 0.2 + 0.5 * H;
       add('foe', at, xs[0], { v: weak(), m: move ? slide(0.55 + 0.5 * H, 1.6 + H) : null });
@@ -91,17 +93,17 @@ function build(s) {
   const beast = L % 3 ? 0 : L % 6 ? 1 : 2; // every third boss is an animal: mammoth, then dinosaur
   s.boss = { hp: 0, max: 0, state: 'wait', st: 0, zone: null, hits: 0, beast, age: ageOf(ref), x: 0, n: 0 }; s.boss.max = s.boss.hp = round(ref * (HP[0] + HP[1] * H + (two ? 1 : 0)) * (beast ? 1.1 : 1));
 }
-export const HP = [1.75, 1.15];
+export const HP = [1.75, 1.2];
 const gain = (v) => Math.max(2, Math.round(v * 0.1));
 
 export function newRun({ level = 1, mode = 'one', seed, chars = ['guy'], up = {} } = {}) {
-  const s = { mode, level, seed: seed ?? `l${level}`, rng: 0, t: 0, d: 0, W: mode === 'two' ? 3.5 : 2.9, phase: 'run', pt: 0, players: [], coins: 0, beaten: 0, events: [] };
+  const s = { mode, level, seed: seed ?? `l${level}`, rng: 0, t: 0, d: 0, W: mode === 'two' ? 3.5 : 2.9, phase: 'run', pt: 0, players: [], coins: 0, beaten: 0, shots: [], events: [] };
   s.rng = hash(`${s.seed}|${mode}`); build(s); s.speed = mode === 'two' ? 9.4 : speedOf(level);
   const list = mode === 'two' ? [chars[0], chars[1] ?? 'runa'] : [chars[0]];
   s.players = list.map((id, i) => {
     const c = CHARS.find((q) => q.id === id) ?? CHARS[0], own = mode === 'one';
     const v = 20 + (own ? 3 * (up.start ?? 0) + (c.start ?? 0) : 0);
-    return { i, char: c.id, v, top: v, age: ageOf(v), x: mode === 'two' ? (i ? 1.2 : -1.2) : 0, vx: 0, y: 0, vy: 0, fall: 0, safe: 0, hurt: 9, swing: 9, evo: 9, shield: own && c.shield ? 1 : 0, block: 0, magnet: 0, giant: 0, coins: 0, dealt: 0,
+    return { i, char: c.id, v, top: v, age: ageOf(v), x: mode === 'two' ? (i ? 1.2 : -1.2) : 0, vx: 0, y: 0, vy: 0, fall: 0, safe: 0, hurt: 9, swing: 9, shoot: 9, load: 0, evo: 9, shield: own && c.shield ? 1 : 0, block: 0, magnet: 0, giant: 0, coins: 0, dealt: 0,
       tough: own ? 0.96 ** (up.tough ?? 0) * (c.tough ?? 1) : 1, hit: own ? 1 + 0.05 * (up.hit ?? 0) : 1, purse: own ? (1 + 0.1 * (up.coins ?? 0)) * (c.coins ?? 1) : 1, pull: own ? c.magnet ?? 0 : 0 };
   });
   return s;
@@ -123,7 +125,7 @@ export function hurt(s, p, part, flat, why) {
   const loss = Math.max(1, Math.round((p.v * part + flat) * p.tough * (p.age === 3 ? 0.5 : 1)));
   p.hurt = 0; s.stats = (s.stats ?? 0) + 1; say(s, 'hurt', p, { n: loss, why }); setValue(s, p, p.v - loss); return true;
 }
-export const beats = (p, f) => p.giant > 0 || p.v * (p.age === 4 ? 1.15 : 1) >= f.v;
+export const beats = (p, f) => p.giant > 0 || p.v >= f.v;
 /** Where a moving thing is right now. */
 export const at = (s, t) => t.m ? t.x + Math.sin(s.t * t.m.sp + t.m.ph) * t.m.amp : t.x;
 export const onFloor = (s, d, x) => s.floor.some((f) => d >= f.a - 0.15 && d <= f.b + 0.15 && x >= f.x0 - 0.12 && x <= f.x1 + 0.12);
@@ -148,9 +150,9 @@ export function step(s, input) {
   const running = s.phase === 'run', two = s.players.length > 1;
   if (running) s.d += s.speed * dt * Math.min(1, 0.4 + s.t);
   for (const p of s.players) {
-    for (const k of ['safe', 'block', 'magnet', 'giant']) p[k] = Math.max(0, p[k] - dt); p.hurt += dt; p.swing += dt; p.evo += dt;
+    for (const k of ['safe', 'block', 'magnet', 'giant']) p[k] = Math.max(0, p[k] - dt); p.hurt += dt; p.swing += dt; p.shoot += dt; p.load = Math.max(0, p.load - dt); p.evo += dt;
     if (s.phase === 'lost') continue;
-    const want = Math.max(-1, Math.min(1, input[p.i] || 0)) * (p.age === 6 ? 7.8 : 6.4);
+    const want = Math.max(-1, Math.min(1, input[p.i] || 0)) * 6.4;
     p.vx += (want - p.vx) * Math.min(1, dt * (want ? 16 : 20)); p.x += p.vx * dt;
     const edge = s.W - 0.32; if (Math.abs(p.x) > edge) { p.x = Math.sign(p.x) * edge; p.vx = 0; }
     if (p.fall > 0) { // tumbled off: fly back to safe ground
@@ -169,11 +171,32 @@ export function step(s, input) {
       const edge = s.W - 0.32; for (const p of s.players) p.x = Math.max(-edge, Math.min(edge, p.x));
     }
   }
-  if (running) { run(s); if (s.phase === 'run' && s.d >= s.end) { s.d = s.end; s.phase = 'boss'; s.pt = 0; s.boss.state = 'enter'; s.boss.st = 1.7; say(s, 'boss'); for (const p of s.players) p.giant = 0; if (two) s.boss.max = s.boss.hp = round((s.players[0].v + s.players[1].v) * 1.9); } }
+  if (running) { run(s); if (s.d >= s.end) s.shots = []; if (s.phase === 'run' && s.d >= s.end) { s.d = s.end; s.phase = 'boss'; s.pt = 0; s.boss.state = 'enter'; s.boss.st = 1.7; say(s, 'boss'); for (const p of s.players) p.giant = 0; if (two) s.boss.max = s.boss.hp = round((s.players[0].v + s.players[1].v) * 1.9); } }
   else if (s.phase === 'boss') boss(s);
   return s;
 }
+function fell(s, p, t, x) {
+  t.gone = 1; t.fell = s.t; t.x = x; t.m = null; t.dir = Math.sign(x - p.x) || 1; s.beaten++; const n = gain(t.v0 ?? t.v) * (p.age === 0 ? 2 : 1) * (t.big ? 2 : 1); p.coins += p.purse * (t.big ? 5 : 1); say(s, 'beat', p, { n, d: t.d, tx: x, id: t.id }); setValue(s, p, p.v + n);
+}
+/** Guns fire by themselves at the first rival in line. Every hit makes his number smaller, walls stop the shot. */
+function guns(s) {
+  for (const p of s.players) {
+    const g = GUNS[p.age]; if (!g || p.load > 0 || p.fall) continue;
+    if (!s.things.some((t) => t.k === 'foe' && !t.gone && t.d > s.d + 1.5 && t.d < s.d + RANGE && Math.abs(at(s, t) - p.x) < (t.big ? 0.9 : 0.65))) continue;
+    p.load = g.every; p.shoot = 0; s.shots.push({ p: p.i, x: p.x, d: s.d + 0.8, to: s.d + RANGE + 3, n: Math.max(1, Math.round(p.v * g.part)), age: p.age }); say(s, 'shoot', p, { age: p.age });
+  }
+  for (const b of s.shots) {
+    b.d += (s.speed + 26) * STEP; if (b.d > b.to) b.gone = 1;
+    for (const t of s.things) {
+      if (b.gone) break; if (t.gone || (t.k !== 'foe' && t.k !== 'wall') || Math.abs(t.d - b.d) > 0.45) continue; const x = at(s, t); if (Math.abs(x - b.x) > (t.k === 'wall' ? t.w : t.big ? 0.75 : 0.5)) continue;
+      b.gone = 1; say(s, 'ping', s.players[b.p], { d: t.d, tx: b.x, wall: t.k === 'wall' }); if (t.k !== 'foe') continue;
+      t.v0 ??= t.v; t.v -= b.n; t.hit = s.t; if (t.v <= 0) { t.v = 0; fell(s, s.players[b.p], t, x); }
+    }
+  }
+  s.shots = s.shots.filter((b) => !b.gone);
+}
 function run(s) {
+  guns(s);
   for (const t of s.things) {
     if (t.k === 'ball' && t.d < s.d + 27 && t.d > s.d - 9) { t.d -= t.sp * STEP; t.go = 1; }
     if (t.gone || t.d > s.d + 2.5 || t.d < s.d - 3) continue;
@@ -187,7 +210,7 @@ function run(s) {
     } else for (const p of s.players) {
       if (t.gone || p.fall || p.y > 1.2 || !touches(s, t, p, x)) continue;
       if (t.k === 'foe') {
-        if (beats(p, t)) { t.gone = 1; t.fell = s.t; t.x = x; t.m = null; t.dir = Math.sign(x - p.x) || 1; p.swing = 0; s.beaten++; const n = gain(t.v) * (p.age === 0 ? 2 : 1) * (t.big ? 2 : 1); p.coins += p.purse * (t.big ? 5 : 1); say(s, 'beat', p, { n, d: t.d, tx: x, id: t.id }); setValue(s, p, p.v + n); }
+        if (beats(p, t)) { p.swing = 0; fell(s, p, t, x); }
         else if (p.safe <= 0) { t.swing = s.t; hurt(s, p, 0.14 + 0.05 * hard(s.level), 4 + Math.min(t.v, p.v * 3) * 0.1, 'foe'); p.vx = (Math.sign(p.x - x) || 1) * 5; }
       } else if (t.k === 'wall' && (p.age === 5 || p.giant > 0)) { t.gone = 1; t.fell = s.t; p.swing = 0; say(s, 'smash', p, { d: t.d, tx: x, w: t.w }); }
       else if (p.safe <= 0) { hurt(s, p, 0.17 + 0.06 * hard(s.level), 4, t.k); }
@@ -201,7 +224,7 @@ function boss(s) {
   const b = s.boss, H = hard(s.level); b.st -= STEP;
   const mark = () => { const list = (s.level < 3 && s.mode === 'one' ? ['left', 'right'] : ['left', 'right', 'mid', 'edge']).filter((z) => z !== b.zone); b.zone = pick(s, list); b.state = 'windup'; b.st = b.wind = windup(s); say(s, 'mark'); };
   if (b.state === 'open') { const each = 1 - b.st; for (const p of s.players) for (let i = 0; i < 2; i++) if (!p.fall && each >= 0.18 + i * 0.4 && (p.struck ?? 0) === i) {
-    p.struck = i + 1; p.swing = 0; const n = Math.max(1, Math.round(p.v * 0.17 * p.hit)); p.dealt += n; b.hp = Math.max(0, b.hp - n); b.hurt = s.t; say(s, 'strike', p, { n });
+    p.struck = i + 1; if (GUNS[p.age]) p.shoot = 0; else p.swing = 0; const n = Math.max(1, Math.round(p.v * 0.17 * p.hit)); p.dealt += n; b.hp = Math.max(0, b.hp - n); b.hurt = s.t; say(s, 'strike', p, { n });
     if (b.hp <= 0) { b.state = 'dead'; b.st = 2.6; s.phase = 'won'; s.pt = 0; for (const q of s.players) q.coins += Math.round((8 + s.level * 2) * q.purse); say(s, 'won', p); return; }
   } }
   if (b.st > 0) return;
