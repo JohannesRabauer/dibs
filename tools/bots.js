@@ -46,7 +46,7 @@ export function makeBot({ plan = 'thinker', skill = 1, me = 0, seed = 1 } = {}) 
       if (inc && rnd() < skill) lane = c.lane === 0 ? (rnd() < 0.5 ? 1 : -1) : 0; else if (rnd() < 0.6) lane = f.lane; else if (rnd() < 0.2) lane = LANES[Math.floor(rnd() * 3)];
       return { lane, dibs: c.dibs >= 1 && Math.abs(f.x - c.x) < 0.3 };
     }
-    const odds = R.odds(s, c), left = Math.max(0, 1 - s.street.dist / Math.max(1, s.street.len)), speed = s.street.speed;
+    const duel = s.mode === 'duel', odds = duel ? 1 : R.odds(s, c), left = Math.max(0, 1 - s.street.dist / Math.max(1, s.street.len)), speed = s.street.speed;
     let best = -1e9, go = lane, shout = false;
     for (const l of LANES) {
       if (R.closedLane(s, c.y) === l) continue;

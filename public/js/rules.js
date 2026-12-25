@@ -74,7 +74,7 @@ export function odds(s, c = s.crews[0]) {
   const d = s.dealer || preview(s);
   const mine = c.n * Math.max(0.4, jammedMight(c, d.weapons)), his = d.n * d.toughness, hurt = d.n * dealerPower(d, c), hold = c.n;
   if (c.n <= 0) return 9;
-  return clamp(Math.sqrt((his / mine) * (hurt / hold)) / (s.k === 0 ? 17 : 8), 0, 9);
+  return clamp(Math.sqrt((his / mine) * (hurt / hold)) / (s.k === 0 ? 17 : 7.4), 0, 9);
 }
 const jammedMight = (c, his) => c.weapons.reduce((a, w) => a + WEAPONS[w.id].pow * LEVEL ** (w.lv - 1) * (his.some((h) => WEAPONS[h.id].beats === w.id) ? JAM : 1), 0) / Math.sqrt(c.weapons.length) * (c.junk.includes('mattress') ? 0.62 : 1) * (c.junk.includes('hiccup') ? 0.75 : 1);
 const dealerPower = (d, c) => {
@@ -82,15 +82,17 @@ const dealerPower = (d, c) => {
   const p = d.weapons.map((w) => LEVEL ** ((w.lv - 1) * 0.9) * (c.weapons.some((m) => WEAPONS[m.id].beats === w.id) ? 0.15 : 1));
   return (0.75 + p.reduce((a, b) => a + b, 0) / p.length * 0.45 + 0.15 * p.length) * (d.junk.includes('mattress') ? 0.7 : 1) * (d.junk.includes('hiccup') ? 0.8 : 1) * (d.junk.includes('dog') ? 0.8 : 1);
 };
+/** How closely he grows with you. Later streets follow more, or a strong crew would run over the last fights. */
+const follow = (k) => Math.min(0.8, 0.55 + 0.05 * k);
 /** The Dealer as he would be if he turned round now. */
 export function preview(s) {
   const k = s.k, st = s.street, cart = s.cart, last = isLast(s);
-  const own = Math.round(at(HELPERS, k) * (st.people * 1.8) ** 0.25 * Math.max(s.crews[0].n, 1) ** 0.75 * (s.night >= 1 ? 1.45 : 1) * (s.endless ? 1 + 0.12 * Math.max(0, k - LAST) : 1));
+  const own = Math.round(at(HELPERS, k) * (st.people * 1.8) ** (0.85 - follow(k)) * Math.max(s.crews[0].n, 1) ** (follow(k) + 0.15) * (s.night >= 1 ? 1.45 : 1) * (s.endless ? 1 + 0.12 * Math.max(0, k - LAST) : 1));
   const g = last ? ghostFor(s) : null;
   return {
-    own: g ? g.n : own, n: (g ? g.n : own) + cart.people + Math.round(cart.lost / 2),
+    own: own + (g ? g.n : 0), ghostN: g ? g.n : 0, n: own + (g ? g.n : 0) + cart.people + Math.round(cart.lost / 2),
     weapons: g ? mergeWeapons(g.weapons, cart.weapons) : cart.weapons.map((w) => ({ ...w })), specials: [...new Set([...cart.specials, ...(g ? g.specials : [])])], junk: [...cart.junk],
-    foes: { ...cart.foes }, toughness: (k === 0 ? 120 : 54) * blend(st.power, might(s.crews[0])) / 2, ghost: Boolean(g),
+    foes: { ...cart.foes }, toughness: (k === 0 ? 90 : 60) * st.power ** (1.15 - follow(k)) * might(s.crews[0]) ** (follow(k) - 0.15) / 2 * (g ? 1.4 : k === 4 ? 1.2 : 1), ghost: Boolean(g),
   };
 }
 const mergeWeapons = (a, b) => { const out = a.map((w) => ({ id: w.id, lv: w.lv })); for (const w of b) { const o = out.find((x) => x.id === w.id); if (o) o.lv++; else out.push({ id: w.id, lv: w.lv }); } return out; };
@@ -155,6 +157,7 @@ function hurt(s, c, n, x, why) {
 // ---------- shooting ----------
 function hit(s, th, dmg, c, sx) {
   if (th.dead) return;
+  if (th.type === 'junk' && Math.abs(th.x - c.x) > 0.55) return; // nobody gets junk by accident: only from its own lane
   th.hp -= dmg; th.flash = 0.09;
   if (th.kind === 'crate') { if (th.hp <= 0) open(s, c, th, false); else th.seen = true; }
   else if (th.hp <= 0) knock(s, th, c);
@@ -365,7 +368,7 @@ function startParade(s) {
   const p = preview(s), c = s.crews[0];
   if (has(c, 'thief') && p.weapons.length) { const w = p.weapons.reduce((a, b) => (b.lv > a.lv ? b : a)); p.weapons = p.weapons.filter((x) => x !== w); s.cart.weapons = s.cart.weapons.filter((x) => x.id !== w.id); s.ev.push({ t: 'stolen', id: w.id }); const gone = addWeapon(s, c, w.id, w.lv); if (gone) p.weapons.push({ id: gone.id, lv: gone.lv }), giveWeapon(s, gone); }
   p.items = [];
-  if (p.ghost) p.items.push({ type: 'ghost', n: p.own });
+  if (p.ghost) p.items.push({ type: 'ghost', n: p.ghostN });
   if (s.cart.people + Math.round(s.cart.lost / 2) > 0) p.items.push({ type: 'people', n: s.cart.people + Math.round(s.cart.lost / 2) });
   for (const w of s.cart.weapons) p.items.push({ type: 'weapon', what: w.id, lv: w.lv, jam: c.weapons.some((m) => WEAPONS[m.id].beats === w.id) });
   for (const x of s.cart.specials) p.items.push({ type: 'special', what: x });
@@ -386,7 +389,7 @@ export function hitDealer(s, dmg, c) {
   if (d.n <= 0) win(s, c);
 }
 /** Helpers' steady fire, per helper and second. */
-const PEA = 0.07;
+const PEA = 0.085;
 /** Damage of an attack is a share of his helpers, so more helpers hurt more. */
 const ATTACK = {
   spud: { wind: 1, act: 0.5, d: 0.1 }, cork: { wind: 0.95, act: 1.1, d: 0.19 }, toast: { wind: 1.15, act: 0.5, d: 0.2 }, tennis: { wind: 0.8, act: 1.5, d: 0.095 },
@@ -449,7 +452,7 @@ function aim(s, d, c, r) {
 }
 function act(s, d) {
   s.haz = s.haz.filter((h) => h.kind !== 'mark');
-  const a = d.att, amount = d.n * 1.7 * ATTACK[a.id].d * LEVEL ** ((a.lv - 1) * 0.85) * (a.jam ? 0.35 : 1) * (d.specials.includes('porter') ? 1.2 : 1);
+  const a = d.att, amount = d.n * (s.k ? 2.3 : 1.7) * ATTACK[a.id].d * LEVEL ** ((a.lv - 1) * 0.85) * (a.jam ? 0.35 : 1) * (d.specials.includes('porter') ? 1.2 : 1);
   s.ev.push({ t: 'attack', w: a.id, x: d.x, y: d.y });
   if (a.id === 'cork') for (let i = 0; i < 6; i++) s.haz.push({ kind: 'cork', x: a.lanes[0], half: 0.42, y: d.y + i * 3.2, v: -24, d: amount / 6, live: true });
   if (a.id === 'toast' || a.id === 'spud' || a.id === 'party') for (const l of a.lanes) s.haz.push({ kind: a.id, x: l, half: a.id === 'party' ? 0.95 : 0.48, y: d.y, v: -d.y / 0.42, lob: d.y, d: amount, live: true });
@@ -537,7 +540,7 @@ export function step(s, inputs) {
     if (c.junk.includes('dog') && (s.phase === 'street' || s.phase === 'fight')) { c.tug -= DT; if (c.tug < 0) { c.tug = 5.5; c.pull = (c.lane > 0 ? -1 : c.lane < 0 ? 1 : c.shot % 2 ? 1 : -1); c.pullT = 0.55; s.ev.push({ t: 'dog', c: i }); } if (c.pullT > 0) c.pullT -= DT; }
     const aimX = c.lane + (c.pullT > 0 ? c.pull * 0.9 : 0), dx = aimX - c.x, v = 7.5 / (1 + width(c.n) * 0.5);
     c.x += Math.sign(dx) * Math.min(Math.abs(dx), v * DT);
-    c.dibs = Math.min(1, c.dibs + DT / DIBS_TIME * (has(c, 'kid') ? 1.6 : 1) * (s.night >= 3 ? 0.65 : 1)); c.shield -= DT; c.umbrella -= DT; c.down -= DT;
+    c.dibs = Math.min(1, c.dibs + DT / DIBS_TIME * (has(c, 'kid') ? 1.6 : 1) * (s.night >= 3 ? 0.8 : 1)); c.shield -= DT; c.umbrella -= DT; c.down -= DT;
   });
   if (s.phase === 'street') {
     const st = s.street; st.dist += st.speed * DT;

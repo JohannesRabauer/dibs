@@ -12,3 +12,4 @@ test('the front crew chooses, only the rest reaches the crew behind', () => {
   for (let i = 0; i < 1500; i++) { R.step(s, [{ lane: -1 }, { lane: 1 }]); const front = s.crews[0].y > s.crews[1].y ? 0 : 1; for (const e of s.ev) if (e.t === 'open' && e.c !== front && e.y > s.crews[front].y) early++; }
   assert.equal(early, 0);
 });
+test('the better player usually wins the duel', () => { let won = 0; for (let i = 0; i < 10; i++) won += play('skill' + i, i, i % 2 ? 0.9 : 0.1, i % 2 ? 0.1 : 0.9).wins[i % 2 ? 0 : 1] === 2; assert.ok(won >= 7, `${won} of 10`); });

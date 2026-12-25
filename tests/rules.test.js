@@ -72,3 +72,8 @@ test('nothing opens in a lane closed by road works', () => {
   for (let i = 0; i < 60 * 60 && s.phase === 'street'; i++) { const shut = R.closedLane(s, 0); if (shut != null) saw = true; R.step(s, [{ lane: shut ?? 0, dibs: false }]); const now = R.closedLane(s, 0); if (now != null) assert.notEqual(s.crews[0].lane, now); }
   assert.ok(saw);
 });
+test('nobody gets junk by accident: the sprinkler leaves it alone in the next lane', () => {
+  const s = jump(1, { crew: { n: 60, weapons: [{ id: 'spray', lv: 3, cool: 0 }] } }), junk = (x, id) => ({ kind: 'crate', type: 'junk', what: 'dog', id, x, y: 9, hp: 5, max: 5, n: 0, flash: 0 });
+  s.street.rows = []; s.things = [junk(1, 901)]; run(s, still, (q) => !q.things.length); assert.deepEqual(s.crews[0].junk, []); assert.deepEqual(s.cart.junk, ['dog']);
+  const q = jump(1, { crew: { n: 60 } }); q.street.rows = []; q.things = [junk(0, 902)]; run(q, still, (z) => !z.things.length); assert.deepEqual(q.crews[0].junk, ['dog']);
+});

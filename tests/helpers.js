@@ -23,4 +23,4 @@ export function survives(id, seeds = 4) {
   }
 }
 // The thinker stands at 4 fights and half the nights or more (plans.test.js). Every simple rule has to stay clearly below.
-export const dull = (p) => test(`always "${p}" is a bad plan`, () => { const l = nights(p, 16), f = mean(l, (s) => s.stats.beaten); assert.ok(f < 3.8 && share(l) <= 0.45, `${f} fights, wins ${share(l)}`); });
+export const dull = (p, n = 16) => test(`always "${p}" is a bad plan`, () => { const l = nights(p, n), f = mean(l, (s) => s.stats.beaten); assert.ok(f < 3.8 && share(l) <= 0.45, `${f} fights, wins ${share(l)}`); });
