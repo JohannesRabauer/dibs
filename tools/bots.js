@@ -12,7 +12,7 @@ function worth(s, p, t, x) {
 }
 const holeAt = (s, d, x) => !s.floor.some((f) => d >= f.a && d <= f.b && x >= f.x0 + 0.15 && x <= f.x1 - 0.15);
 /** skill 0..1: how often it looks, how far, how exactly it steers. `plan` picks a one-track mind. */
-export function bot({ skill = 0.9, plan = 'think', rnd = Math.random } = {}) {
+export function bot({ skill = 0.9, plan = 'think', taps = 0, rnd = Math.random } = {}) {
   let next = 0, goal = 0;
   return (s, p) => {
     if (s.t >= next) {
@@ -20,8 +20,8 @@ export function bot({ skill = 0.9, plan = 'think', rnd = Math.random } = {}) {
       if (s.phase === 'boss') { const b = s.boss, W = s.W; if (b.state === 'windup' && b.wind - b.st > 0.16 + (1 - skill) * 0.4) goal = b.zone === 'left' ? 0.9 : b.zone === 'right' ? -0.9 : b.zone === 'mid' ? W * 0.75 * (p.x < 0 ? -1 : 1) : 0; if (rnd() < (1 - skill) * 0.1) goal = -goal; }
       else {
         let best = -1e9; const look = s.speed * (0.7 + skill * 0.9), near = s.things.filter((t) => !t.gone && t.d > s.d - 0.4 && t.d < s.d + look);
-        for (let i = 0; i <= 14; i++) {
-          const x = (i / 7 - 1) * (s.W - 0.35); let v = -Math.abs(x - p.x) * p.v * 0.004;
+        for (let i = 0; i <= (taps ? 2 : 14); i++) {
+          const x = taps ? (i - 1) * 0.64 * s.W : (i / 7 - 1) * (s.W - 0.35); let v = -Math.abs(x - p.x) * p.v * 0.004;
           for (const t of near) {
             const eta = Math.max(0.01, (t.d - s.d) / s.speed), can = eta * 5.6 + 0.15, there = Math.abs(x - p.x) <= can ? x : p.x + Math.sign(x - p.x) * can;
             let w = worth(s, p, t, there); if (plan === 'coins' && t.k === 'coin') w *= 60; if (plan === 'coins' && t.k === 'gate') w = 0; if (plan === 'gates' && t.k !== 'gate') w = 0; if (plan === 'fight' && t.k === 'foe') w = Math.abs(w); if (plan === 'still') w = 0;
@@ -30,9 +30,10 @@ export function bot({ skill = 0.9, plan = 'think', rnd = Math.random } = {}) {
           if (plan !== 'gates' && plan !== 'still' && p.age !== 7) for (let k = 1; k <= 9; k++) { const dd = k * look / 9, can = dd / s.speed * 5.6 + 0.1, there = Math.abs(x - p.x) <= can ? x : p.x + Math.sign(x - p.x) * can; if (holeAt(s, s.d + dd, there)) v -= p.v * 0.3 * (1 - k / 14); }
           if (v > best) { best = v; goal = x; }
         }
-        goal += (rnd() - 0.5) * (1 - skill) * 1.6;
+        if (!taps) goal += (rnd() - 0.5) * (1 - skill) * 1.6;
       }
     }
+    if (taps) goal = (Math.abs(goal) < 0.3 ? 0 : Math.sign(goal)) * 0.64 * s.W; // only the three lanes a tap can reach
     const e = goal - p.x; return Math.abs(e) < 0.08 ? 0 : Math.max(-1, Math.min(1, e * 4));
   };
 }

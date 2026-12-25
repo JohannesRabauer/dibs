@@ -9,6 +9,7 @@ Played in real Chrome through real key, mouse and touch events, steered by a bot
 | Duel: one player ended with 171, the other with 5. | Whoever is behind gets more out of gates. Duels now end like 360 to 280. |
 | Two numbers on top of each other in the duel, old "+4" flying into the camera. | Second number moves up, pops stay behind the runner. |
 | Too easy, levels too short (first player). | Longer levels, a steeper curve after level 3, boulders, spikes, captains. |
+| On a phone a side had to be held; short taps did next to nothing (first player). | One tap moves one lane, holding still keeps going. |
 | Weapons hung upside down in the fist, and nobody could shoot (first player). | Grips turned round. Pistol, blaster and plasma gun for three ages. |
 | Beaten captains fell towards the camera and hid the track. | They fly forward, away from it. |
 | Age card covered the feet in landscape, white buttons vanished on white cards. | Moved, tinted. |
@@ -23,6 +24,7 @@ Played in real Chrome through real key, mouse and touch events, steered by a bot
 | Only gates | 48 % | 23 % | 0 % | 0 % | 8 % |
 | Only coins | 38 % | 13 % | 0 % | 0 % | 0 % |
 | Never dodges on the track | 83 % | 13 % | 3 % | 8 % | 3 % |
+| Good, but only taps between three lanes | 100 % | 98 % | 48 % | 43 % | 50 % |
 
 A good run takes 55 seconds in level 1, 80 in level 5, 116 in level 12 and 137 in level 20.
 

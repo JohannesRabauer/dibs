@@ -18,18 +18,24 @@ let q = store.q ?? (touch ? 1 : 2), slowFrames = 0, frames = 0, spent = 0;
 function size() { const dpr = Math.min(devicePixelRatio || 1, [0.8, 1, 1.5, 2][q + 1]); V.E.quality = Math.max(0, q); V.E.resize(Math.round(innerWidth * dpr), Math.round(innerHeight * dpr)); }
 function pace(ms) { if (ms > 200 || document.hidden) return; frames++; spent += ms; if (frames >= 80) { const avg = spent / frames; dbg.ms = avg; if (avg > 21.5) slowFrames++; else slowFrames = 0; if (slowFrames >= 2 && q > -1) { q--; store.q = q; slowFrames = 0; size(); } frames = spent = 0; } }
 
-// ---- input: hold the left or right half; in two player mode everybody has two fields
+// ---- input: tap the left or right half to move one lane, hold to keep running that way; in two player mode everybody has two fields
 const keys = new Set(), fingers = new Map(), CODES = [['KeyA', 'KeyD'], ['ArrowLeft', 'ArrowRight']];
+const HOLD = 300, goals = [null, null], letGo = () => { keys.clear(); fingers.clear(); goals.fill(null); };
+/** Whose field is at x, and which way does it point? */
+const field = (x) => { const k = x / innerWidth; return s?.players.length > 1 ? { i: k < 0.5 ? 0 : 1, dir: (k * 2) % 1 < 0.5 ? -1 : 1 } : { i: 0, dir: k < 0.5 ? -1 : 1 }; };
 function wish(i) {
-  const two = s.players.length > 1, down = (n, k) => keys.has(CODES[n][k]); let v = two ? down(i, 1) - down(i, 0) : (down(0, 1) || down(1, 1)) - (down(0, 0) || down(1, 0));
-  for (const x of fingers.values()) { const k = x / innerWidth; if (!two) v = k < 0.5 ? -1 : 1; else if ((k >= 0.5 ? 1 : 0) === i) v = (k * 2) % 1 < 0.5 ? -1 : 1; } return Math.max(-1, Math.min(1, v));
+  const two = s.players.length > 1, p = s.players[i], down = (n, k) => keys.has(CODES[n][k]), v = two ? down(i, 1) - down(i, 0) : (down(0, 1) || down(1, 1)) - (down(0, 0) || down(1, 0)); if (v) { goals[i] = null; return v; }
+  for (const f of fingers.values()) if (f.i === i && performance.now() - f.at > HOLD) { goals[i] = null; return f.dir; }
+  const g = goals[i]; if (!g) return 0; const e = g.x - p.x; if (Math.abs(e) < 0.06 && Math.abs(p.vx) < 0.6 || s.t - g.t > 1.2) { goals[i] = null; return 0; } return Math.max(-1, Math.min(1, e * 4));
 }
-canvas.addEventListener('pointerdown', (e) => { A.unlock(); if (e.button) return; e.preventDefault(); fingers.set(e.pointerId, e.clientX); try { canvas.setPointerCapture(e.pointerId); } catch { /* already gone */ } });
-canvas.addEventListener('pointermove', (e) => { if (fingers.has(e.pointerId)) { const x = e.clientX, id = e.pointerId; if (s?.players.length > 1 && (fingers.get(id) < innerWidth / 2) !== (x < innerWidth / 2)) return; fingers.set(id, x); } });
+canvas.addEventListener('pointerdown', (e) => {
+  A.unlock(); if (e.button || !s) return; e.preventDefault(); const f = field(e.clientX), p = s.players[f.i]; fingers.set(e.pointerId, { ...f, at: performance.now() });
+  if (screen === 'run' && !paused) goals[f.i] = { x: R.lane(goals[f.i]?.x ?? p.x, f.dir, s.W), t: s.t }; try { canvas.setPointerCapture(e.pointerId); } catch { /* already gone */ }
+});
 for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(k, (e) => fingers.delete(e.pointerId));
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => { A.unlock(); if (e.ctrlKey || e.metaKey || e.altKey) return; if (screen === 'run' && !paused && CODES.flat().includes(e.code)) { keys.add(e.code); e.preventDefault(); } if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (screen === 'run') { if (paused) resume(); else pause(); } else if (panel.querySelector('[data-back]')) panel.querySelector('[data-back]').click(); } });
-addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); fingers.clear(); });
+addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => { letGo(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (screen === 'run' && !paused) pause(); A.rest(true); } else A.rest(false); }); document.addEventListener('pointerdown', () => A.unlock(), { capture: true });
 addEventListener('resize', () => V && size());
 
@@ -67,7 +73,7 @@ function duelMenu() {
 // ---- a run
 function start(mode = 'one') {
   store.tries++; save(); const two = mode === 'two'; s = R.newRun({ level: two ? 3 : store.level, mode, seed: `${two ? 'duel' : store.level}.${store.tries}.${Math.floor(Math.random() * 1e6)}`, chars: [store.char, store.char2], up: store.up }); if (two && store.char === store.char2) s.twins = 1;
-  V.reset(); V.blood = store.blood; screen = 'run'; paused = false; panel.hidden = true; panel.innerHTML = ''; look = null; keys.clear(); fingers.clear(); acc = 0; slow = 0; wait = 0; buildHud(); hud.hidden = false; pads(two && touch); A.mood('run', 0); canvas.focus({ preventScroll: true });
+  V.reset(); V.blood = store.blood; screen = 'run'; paused = false; panel.hidden = true; panel.innerHTML = ''; look = null; letGo(); acc = 0; slow = 0; wait = 0; buildHud(); hud.hidden = false; pads(two && touch); A.mood('run', 0); canvas.focus({ preventScroll: true });
   if (two) toast(t(touch ? 'duelTouch' : 'duelKeys'), 3, t('round', { n: wins[0] + wins[1] + 1 })); else if (store.level < 3) toast(t(touch ? 'turnTouch' : 'turnKeys'), 3.2, t('level', { n: s.level })); else toast('', 1.4, t('level', { n: s.level }));
 }
 function pads(on) { $('#pads').hidden = !on; }
@@ -81,7 +87,7 @@ function drawHud() {
   if (s.players.length < 2) set('coins', Math.floor(s.players[0].coins), (v) => { hud.querySelector('.coins b').textContent = num(v); });
   s.players.forEach((p, i) => { const c = hud.querySelectorAll('.chip')[i], a = R.AGES[p.age].from, b = R.AGES[p.age + 1]?.from; set(`a${i}`, p.age, (v) => { c.children[0].textContent = t(`ages.${v}`); c.children[1].textContent = t(`skills.${v}`); }); set(`k${i}`, b ? Math.round((p.v - a) / (b - a) * 100) : 100, (v) => { c.children[2].style.setProperty('--k', v / 100); }); });
 }
-function pause() { paused = true; keys.clear(); fingers.clear(); A.mood('rest'); show(`<div class="card"><h2>${t('pause')}</h2>${btn('go', t('resume'), 'main', 'data-first')}${btn('opts', t('opts'))}${btn('menu', t('menu'))}</div>`, 'sheet', { go: resume, opts: () => options(pause), menu }); }
+function pause() { paused = true; letGo(); A.mood('rest'); show(`<div class="card"><h2>${t('pause')}</h2>${btn('go', t('resume'), 'main', 'data-first')}${btn('opts', t('opts'))}${btn('menu', t('menu'))}</div>`, 'sheet', { go: resume, opts: () => options(pause), menu }); }
 function resume() { paused = false; panel.hidden = true; panel.innerHTML = ''; A.mood(s.phase === 'boss' ? 'boss' : 'run', s.players[0].age); canvas.focus({ preventScroll: true }); }
 function react(e) {
   V.react(s, e); const map = { coin: 'coin', beat: 'beat', hurt: 'hurt', block: 'block', evolve: 'evolve', devolve: 'devolve', mark: 'mark', boss: 'boss', smash: 'smash', bump: 'bump', fall: 'fall', won: 'won', lost: 'lost', strike: 'beat', ping: 'ping' }; if (e.k === 'shoot') A.play(`shoot${e.age}`); if (e.k === 'strike' && R.GUNS[s.players[e.p].age]) A.play(`shoot${s.players[e.p].age}`); if (e.k === 'gate') A.play(e.good ? 'good' : 'bad'); else A.play(map[e.k]);

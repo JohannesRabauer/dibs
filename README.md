@@ -12,7 +12,7 @@ A 3D runner for phone and browser. You start in the Stone Age, and every gate yo
 - **Endless levels** built at random, longer, faster and harder each time: about a minute for the first, over two for level 20. Later ones bring rolling boulders, spikes that come and go, and crowned captains. Coins buy upgrades and seven characters.
 - **Two players** on one device: same track, one gate for one player, shoulder to shoulder. Best of three.
 
-Controls: hold the left or right half of the screen, or use the arrow keys or A and D. Two players: A and D against the arrow keys, or two fields each on a phone.
+Controls: tap the left or right half of the screen to move one lane, hold to keep going, or use the arrow keys or A and D. Two players: A and D against the arrow keys, or two fields each on a phone.
 
 ![Two players side by side](docs/screenshots/two-players.webp)
 
@@ -28,4 +28,4 @@ npm run sim     # how often each way of playing wins
 
 Ein 3D-Laufspiel für Handy und Browser. Du startest in der Steinzeit, und jedes Tor macht dich weiter oder wirft dich zurück, bis in die Zukunft. Wer eine kleinere Zahl hat als du, fällt um. Wer eine größere hat, trifft dich. Am Ende jedes Levels wartet ein Boss: raus aus der roten Fläche, dann schlägst du von selbst.
 
-Steuerung: linke oder rechte Bildhälfte halten, am Rechner Pfeiltasten oder A und D. Zu zweit lauft ihr auf derselben Strecke: A und D gegen die Pfeiltasten, am Handy hat jeder zwei Felder.
+Steuerung: links oder rechts tippen wechselt eine Spur, halten läuft weiter, am Rechner Pfeiltasten oder A und D. Zu zweit lauft ihr auf derselben Strecke: A und D gegen die Pfeiltasten, am Handy hat jeder zwei Felder.
