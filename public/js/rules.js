@@ -144,6 +144,8 @@ function gate(s, p, g) {
   if (g.op === '+') setValue(s, p, v + g.n * tail); else if (g.op === '-') setValue(s, p, Math.max(3, v - g.n)); else if (g.op === '×') setValue(s, p, v * (1 + (g.n - 1) * tail)); else if (g.op === '÷') setValue(s, p, Math.max(3, v / g.n));
   else if (g.op === 'shield') p.shield = 1; else p[g.op] = g.op === 'giant' ? 6 : 9;
 }
+/** Middle of the next of three lanes in that direction, seen from x. */
+export const lane = (x, dir, W) => { const list = [-0.64, 0, 0.64].map((q) => q * W); return (dir < 0 ? list.findLast((q) => q < x - 0.95) : list.find((q) => q > x + 0.95)) ?? dir * W * 0.64; };
 /** input: for each player -1, 0 or 1 (or anything between). */
 export function step(s, input) {
   const dt = STEP; s.t += dt; s.pt += dt;
