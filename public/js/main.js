@@ -48,7 +48,7 @@ function toast(text, ms = 2.6, big = '') { const h = $('#hint'); h.innerHTML = '
 
 function menu() {
   screen = 'menu'; s = null; look = { char: store.char, age: Math.min(7, Math.floor((store.level - 1) / 2)) }; hud.hidden = true; pads(false); A.mood('menu', look.age); paused = false; $('#hint').classList.remove('on');
-  show(`<div class="top">${coinText(store.coins)}<button type="button" class="round" data-a="opts" aria-label="${t('opts')}">${ICON.gear}</button></div><div class="low"><h1>RUN GUY</h1>${store.best ? `<p class="best">${t('best', { n: num(store.best) })}</p>` : ''}${btn('go', t('go', { n: store.level }), 'main', 'data-first')}${btn('two', t('two'), 'blue')}<div class="pair">${btn('chars', t('chars'))}${btn('ups', t('ups'))}</div></div>`, 'menu', { go: () => start(), two: duelMenu, chars: () => chars(0), ups: () => upgrades(menu), opts: () => options(menu) });
+  show(`<div class="top">${coinText(store.coins)}<button type="button" class="round" data-a="opts" aria-label="${t('opts')}">${ICON.gear}</button></div><div class="low"><h1>RUN GUY</h1><gs-legal game="dibs"></gs-legal>${store.best ? `<p class="best">${t('best', { n: num(store.best) })}</p>` : ''}${btn('go', t('go', { n: store.level }), 'main', 'data-first')}${btn('two', t('two'), 'blue')}<div class="pair">${btn('chars', t('chars'))}${btn('ups', t('ups'))}</div></div>`, 'menu', { go: () => start(), two: duelMenu, chars: () => chars(0), ups: () => upgrades(menu), opts: () => options(menu) });
 }
 function options(back) {
   const row = (a, name, val) => `<button type="button" class="row" data-a="${a}"><span>${name}</span><b>${val}</b></button>`;
